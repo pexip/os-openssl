@@ -31,8 +31,8 @@
 #include <openssl/dh.h>
 #include <openssl/aes.h>
 #include <openssl/decoder.h>
+#include <openssl/encoder.h>
 #include <openssl/rsa.h>
-#include <openssl/engine.h>
 #include <openssl/proverr.h>
 #include <openssl/rand.h>
 #include <crypto/ml_kem.h>
@@ -42,6 +42,13 @@
 #include "crypto/evp.h"
 #include "fake_rsaprov.h"
 #include "fake_pipelineprov.h"
+
+#ifndef OPENSSL_NO_DSA
+#include "helpers/predefined_dsaparams.h"
+#endif
+#ifndef OPENSSL_NO_DH
+#include "helpers/predefined_dhparams.h"
+#endif
 
 #ifdef STATIC_LEGACY
 OSSL_provider_init_fn ossl_legacy_provider_init;
@@ -697,49 +704,40 @@ static const unsigned char kExampleED25519PubKeyDER[] = {
     0xef, 0x5b, 0x7c, 0x20, 0xe8, 0x66, 0x28, 0x30, 0x3c, 0x8a, 0x82, 0x40,
     0x97, 0xa3, 0x08, 0xdc, 0x65, 0x80, 0x39, 0x29
 };
-
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-static const unsigned char kExampleX25519KeyDER[] = {
-    0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e,
-    0x04, 0x22, 0x04, 0x20, 0xa0, 0x24, 0x3a, 0x31, 0x24, 0xc3, 0x3f, 0xf6,
-    0x7b, 0x96, 0x0b, 0xd4, 0x8f, 0xd1, 0xee, 0x67, 0xf2, 0x9b, 0x88, 0xac,
-    0x50, 0xce, 0x97, 0x36, 0xdd, 0xaf, 0x25, 0xf6, 0x10, 0x34, 0x96, 0x6e
-};
-#endif
 #endif
 #endif
 
-/* kExampleDHKeyDER is a DH private key in ASN.1, DER format. */
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-#ifndef OPENSSL_NO_DH
-static const unsigned char kExampleDHKeyDER[] = {
-    0x30, 0x82, 0x01, 0x21, 0x02, 0x01, 0x00, 0x30, 0x81, 0x95, 0x06, 0x09,
-    0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x03, 0x01, 0x30, 0x81, 0x87,
-    0x02, 0x81, 0x81, 0x00, 0xf7, 0x52, 0xc2, 0x68, 0xcc, 0x66, 0xc4, 0x8d,
-    0x03, 0x3f, 0xfa, 0x9c, 0x52, 0xd0, 0xd8, 0x33, 0xf2, 0xe1, 0xc9, 0x9e,
-    0xb7, 0xe7, 0x6e, 0x90, 0x97, 0xeb, 0x92, 0x91, 0x6a, 0x9a, 0x85, 0x63,
-    0x92, 0x79, 0xab, 0xb6, 0x3d, 0x23, 0x58, 0x5a, 0xe8, 0x45, 0x06, 0x81,
-    0x97, 0x77, 0xe1, 0xcc, 0x34, 0x4e, 0xae, 0x36, 0x80, 0xf2, 0xc4, 0x7f,
-    0x8a, 0x52, 0xb8, 0xdb, 0x58, 0xc8, 0x4b, 0x12, 0x4c, 0xf1, 0x4c, 0x53,
-    0xc1, 0x89, 0x39, 0x8d, 0xb6, 0x06, 0xd8, 0xea, 0x7f, 0x2d, 0x36, 0x53,
-    0x96, 0x29, 0xbe, 0xb6, 0x75, 0xfc, 0xe7, 0xf3, 0x36, 0xd6, 0xf4, 0x8f,
-    0x16, 0xa6, 0xc7, 0xec, 0x7b, 0xce, 0x42, 0x8d, 0x48, 0x2e, 0xb7, 0x74,
-    0x00, 0x11, 0x52, 0x61, 0xb4, 0x19, 0x35, 0xec, 0x5c, 0xe4, 0xbe, 0x34,
-    0xc6, 0x59, 0x64, 0x5e, 0x42, 0x61, 0x70, 0x54, 0xf4, 0xe9, 0x6b, 0x53,
-    0x02, 0x01, 0x02, 0x04, 0x81, 0x83, 0x02, 0x81, 0x80, 0x64, 0xc2, 0xe3,
-    0x09, 0x69, 0x37, 0x3c, 0xd2, 0x4a, 0xba, 0xc3, 0x78, 0x6a, 0x9b, 0x8a,
-    0x2a, 0xdb, 0xe7, 0xe6, 0xc0, 0xfa, 0x3a, 0xbe, 0x39, 0x67, 0xc0, 0xa9,
-    0x2a, 0xf0, 0x0a, 0xc1, 0x53, 0x1c, 0xdb, 0xfa, 0x1a, 0x26, 0x98, 0xb0,
-    0x8c, 0xc6, 0x06, 0x4a, 0xa2, 0x48, 0xd3, 0xa4, 0x3b, 0xbd, 0x05, 0x48,
-    0xea, 0x59, 0xdb, 0x18, 0xa4, 0xca, 0x66, 0xd9, 0x5d, 0xb8, 0x95, 0xd1,
-    0xeb, 0x97, 0x3d, 0x66, 0x97, 0x5c, 0x86, 0x8f, 0x7e, 0x90, 0xd3, 0x43,
-    0xd1, 0xa2, 0x0d, 0xcb, 0xe7, 0xeb, 0x90, 0xea, 0x09, 0x40, 0xb1, 0x6f,
-    0xf7, 0x4c, 0xf2, 0x41, 0x83, 0x1d, 0xd0, 0x76, 0xef, 0xaf, 0x55, 0x6f,
-    0x5d, 0xa9, 0xa3, 0x55, 0x81, 0x2a, 0xd1, 0x5d, 0x9d, 0x22, 0x77, 0x97,
-    0x83, 0xde, 0xad, 0xb6, 0x5d, 0x19, 0xc1, 0x53, 0xec, 0xfb, 0xaf, 0x06,
-    0x2e, 0x87, 0x2a, 0x0b, 0x7a
+#ifndef OPENSSL_NO_ML_KEM
+/*
+ * openssl genpkey -provparam ml-kem.output_formats=seed-only \
+ *   -algorithm ml-kem-512 -outform DER |
+ *   xxd -i
+ */
+static const unsigned char kMLKEMSeedOnlyDER[] = {
+    0x30, 0x54, 0x02, 0x01, 0x00, 0x30, 0x0b, 0x06, 0x09, 0x60, 0x86, 0x48,
+    0x01, 0x65, 0x03, 0x04, 0x04, 0x01, 0x04, 0x42, 0x80, 0x40, 0x21, 0xe4,
+    0x30, 0x56, 0x08, 0x64, 0xd3, 0xd4, 0x37, 0x33, 0x1c, 0xe5, 0xc9, 0xd8,
+    0x26, 0x10, 0x9b, 0x4d, 0x58, 0xb4, 0xe2, 0x57, 0x70, 0x0f, 0x28, 0xe2,
+    0xd2, 0xa8, 0x6b, 0xb6, 0x2b, 0x85, 0x1b, 0x25, 0x39, 0x29, 0xca, 0x6d,
+    0x9a, 0xf0, 0x11, 0x5d, 0xca, 0xf4, 0xf7, 0x9a, 0x50, 0x39, 0xa7, 0x52,
+    0x39, 0x5d, 0x84, 0xa9, 0xb9, 0x84, 0x4c, 0xa2, 0xe5, 0x49, 0xd7, 0x81,
+    0xd1, 0x6d
 };
 #endif
+
+#ifndef OPENSSL_NO_ML_DSA
+/*
+ * openssl genpkey -provparam ml-dsa.output_formats=seed-only \
+ *   -algorithm ml-dsa-44 -outform DER |
+ *   xxd -i
+ */
+static const unsigned char kMLDSASeedOnlyDER[] = {
+    0x30, 0x34, 0x02, 0x01, 0x00, 0x30, 0x0b, 0x06, 0x09, 0x60, 0x86, 0x48,
+    0x01, 0x65, 0x03, 0x04, 0x03, 0x11, 0x04, 0x22, 0x80, 0x20, 0xc5, 0xbb,
+    0x12, 0x9c, 0x76, 0xac, 0x6f, 0x03, 0x6c, 0x56, 0x32, 0xf4, 0x66, 0xb8,
+    0x8c, 0x77, 0x4b, 0xe0, 0xaa, 0x4a, 0xd6, 0xa0, 0x96, 0x12, 0xc3, 0x8c,
+    0xe7, 0x71, 0xbe, 0xf8, 0xba, 0xbe
+};
 #endif
 
 static const unsigned char kCFBDefaultKey[] = {
@@ -930,55 +928,150 @@ static EVP_PKEY *load_example_ec_key(void)
 }
 #endif
 
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-
-static EVP_PKEY *make_bad_rsa_pubkey(void)
+#if !defined(OPENSSL_NO_ML_KEM) || !defined(OPENSSL_NO_ML_DSA)
+static EVP_PKEY *load_ml_key(const char *keytype, const char *input_type,
+    const unsigned char *data, size_t data_len)
 {
-    RSA *rsa = NULL;
-    BIGNUM *n = NULL, *e = NULL;
+    const unsigned char **pdata = &data;
     EVP_PKEY *pkey = NULL;
+    OSSL_DECODER_CTX *dctx = OSSL_DECODER_CTX_new_for_pkey(&pkey, input_type, "PrivateKeyInfo",
+        keytype, 0, testctx, testpropq);
 
-    /* Deliberately invalid public key: n = 17, e = 17 */
-    if (!TEST_ptr(pkey = EVP_PKEY_new())
-        || !TEST_ptr(rsa = RSA_new())
-        || !TEST_ptr(n = BN_new())
-        || !TEST_ptr(e = BN_new())
-        || !TEST_true(BN_set_word(n, 17))
-        || !TEST_true(BN_set_word(e, 17))
-        || !TEST_true(RSA_set0_key(rsa, n, e, NULL))
-        || !EVP_PKEY_assign_RSA(pkey, rsa))
-        goto err;
+    if (!TEST_ptr(dctx))
+        return NULL;
 
+    /* Decode, but first check that the context is frozen as expected */
+    if (TEST_false(OSSL_DECODER_CTX_set_selection(dctx, EVP_PKEY_KEYPAIR))
+        && TEST_false(OSSL_DECODER_CTX_set_input_type(dctx, "DER"))
+        && TEST_false(OSSL_DECODER_CTX_set_input_structure(dctx, "PrivateKeyInfo"))
+        && TEST_false(OSSL_DECODER_CTX_add_extra(dctx, NULL, NULL))) {
+        /* |pkey| will be NULL on error */
+        (void)OSSL_DECODER_from_data(dctx, pdata, &data_len);
+    }
+
+    OSSL_DECODER_CTX_free(dctx);
     return pkey;
-err:
-    BN_free(n);
-    BN_free(e);
-    RSA_free(rsa);
-    return NULL;
 }
 
-#ifndef OPENSSL_NO_DH
-static EVP_PKEY *load_example_dh_key(void)
+static int
+store_ml_key(EVP_PKEY *pkey, const char *input_type, const char *fmts,
+    const unsigned char *expect, size_t expectlen)
 {
-    return load_example_key("DH", kExampleDHKeyDER,
-        sizeof(kExampleDHKeyDER));
+    OSSL_PARAM params[2] = { OSSL_PARAM_END, OSSL_PARAM_END };
+    OSSL_ENCODER_CTX *ectx = NULL;
+    unsigned char *buf = NULL, *der = NULL;
+    size_t len = 0;
+    long derlen;
+    int ret = 0;
+
+    /* Just-in-time encoding format selection */
+    params[0] = OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_OUTPUT_FORMATS,
+        (char *)fmts, 0);
+
+    ectx = OSSL_ENCODER_CTX_new_for_pkey(pkey, EVP_PKEY_KEYPAIR, input_type,
+        "PrivateKeyInfo", testpropq);
+    if (!TEST_ptr(ectx))
+        return 0;
+
+    /* Encode, but first check that the context is frozen as expected */
+    if (!TEST_false(OSSL_ENCODER_CTX_set_selection(ectx, EVP_PKEY_PUBLIC_KEY))
+        || !TEST_false(OSSL_ENCODER_CTX_set_output_type(ectx, "PEM"))
+        || !TEST_false(OSSL_ENCODER_CTX_set_output_structure(ectx, "PKCS8"))
+        || !TEST_false(OSSL_ENCODER_CTX_add_extra(ectx, NULL, NULL))
+        || !TEST_true(OSSL_ENCODER_CTX_set_params(ectx, params))
+        || !TEST_true(OSSL_ENCODER_to_data(ectx, &buf, &len)))
+        goto end;
+
+    if (strcmp(input_type, "PEM") == 0) {
+        BIO *pembio = BIO_new_mem_buf(buf, (int)len);
+        char *name = NULL, *header = NULL;
+
+        if (!TEST_ptr(pembio))
+            goto end;
+        ret = PEM_read_bio(pembio, &name, &header, &der, &derlen);
+        BIO_free(pembio);
+        if (TEST_true(ret)) {
+            if (!TEST_int_eq(strcmp(name, PEM_STRING_PKCS8INF), 0)
+                || !TEST_true(header == NULL || *header == '\0'))
+                ret = 0;
+            OPENSSL_free(name);
+            OPENSSL_free(header);
+            if (!ret)
+                goto end;
+        }
+    } else {
+        der = buf;
+        derlen = (long)len;
+    }
+    ret = expect != NULL ? TEST_mem_eq(der, (size_t)derlen, expect, expectlen) : TEST_size_t_eq((size_t)derlen, expectlen);
+
+end:
+    OSSL_ENCODER_CTX_free(ectx);
+    if (der != buf)
+        OPENSSL_free(der);
+    OPENSSL_free(buf);
+    return ret;
+}
+
+static int test_ml_seed_only(int idx)
+{
+    const char *alg;
+    const unsigned char *seedonly;
+    EVP_PKEY *pkey = NULL;
+    size_t seedonlysz, privonlysz;
+    const char *outform = (idx & 1) ? "DER" : "PEM";
+    int ret = 0;
+
+    if (idx & 2) {
+#ifndef OPENSSL_NO_ML_DSA
+        alg = "ML-DSA-44";
+        seedonly = kMLDSASeedOnlyDER;
+        seedonlysz = sizeof(kMLDSASeedOnlyDER);
+        privonlysz = 2588;
+#else
+        return 0;
+#endif
+    } else {
+#ifndef OPENSSL_NO_ML_KEM
+        alg = "ML-KEM-512";
+        seedonly = kMLKEMSeedOnlyDER;
+        seedonlysz = sizeof(kMLKEMSeedOnlyDER);
+        privonlysz = 1660;
+#else
+        return 0;
+#endif
+    }
+
+    pkey = load_ml_key(alg, "DER", seedonly, seedonlysz);
+    if (!TEST_ptr(pkey))
+        return 0;
+
+    /*
+     * Check that the "output_formats" parameter is behaving as expected.
+     * With "seed-only" check full payload, otherwise just the DER length.
+     */
+    if (store_ml_key(pkey, outform, "seed-only", seedonly, seedonlysz)
+        && store_ml_key(pkey, outform, "bare-seed", NULL, seedonlysz - 2)
+        && store_ml_key(pkey, outform, "priv-only", NULL, privonlysz))
+        ret = 1;
+
+    EVP_PKEY_free(pkey);
+    return ret;
 }
 #endif
 
-#ifndef OPENSSL_NO_ECX
-static EVP_PKEY *load_example_ed25519_key(void)
+#ifndef OPENSSL_NO_ML_KEM
+static int test_ml_kem_seed_only(int idx)
 {
-    return load_example_key("ED25519", kExampleED25519KeyDER,
-        sizeof(kExampleED25519KeyDER));
-}
-
-static EVP_PKEY *load_example_x25519_key(void)
-{
-    return load_example_key("X25519", kExampleX25519KeyDER,
-        sizeof(kExampleX25519KeyDER));
+    return test_ml_seed_only(idx);
 }
 #endif
-#endif /* OPENSSL_NO_DEPRECATED_3_0 */
+#ifndef OPENSSL_NO_ML_DSA
+static int test_ml_dsa_seed_only(int idx)
+{
+    return test_ml_seed_only(idx + 2);
+}
+#endif
 
 static EVP_PKEY *load_example_hmac_key(void)
 {
@@ -1101,6 +1194,9 @@ static int test_selection(EVP_PKEY *pkey, int selection)
     int ret;
     BIO *bio = BIO_new(BIO_s_mem());
 
+    if (!TEST_ptr(bio))
+        goto err;
+
     ret = PEM_write_bio_PUBKEY(bio, pkey);
     if ((selection & OSSL_KEYMGMT_SELECT_PUBLIC_KEY) != 0) {
         if (!TEST_true(ret))
@@ -1126,135 +1222,6 @@ err:
     return testresult;
 }
 #endif /* !OPENSSL_NO_DH || !OPENSSL_NO_DSA || !OPENSSL_NO_EC */
-
-/*
- * RSASVE (SP 800-56B 7.2) must reject mathematically degenerate inputs:
- * a public exponent e <= 1, and a ciphertext c in {0, 1, n - 1}.  Outside
- * the FIPS module these were previously accepted; the checks now apply to
- * every build, so exercise them in the default provider.
- */
-
-/*
- * With e <= 1 the RSA public operation is the identity (or worse), so
- * encapsulation setup must reject the key with PROV_R_INVALID_KEY.  idx
- * selects the exponent: 0 or 1.
- */
-static int test_rsasve_degenerate_exponent(int idx)
-{
-    EVP_PKEY *rsakey = NULL;
-    EVP_PKEY *pubkey = NULL;
-    EVP_PKEY_CTX *genctx = NULL;
-    EVP_PKEY_CTX *ctx = NULL;
-    OSSL_PARAM_BLD *bld = NULL;
-    OSSL_PARAM *params = NULL;
-    BIGNUM *n = NULL;
-    BIGNUM *e = NULL;
-    int testresult = 0;
-
-    /* Borrow a real modulus; only the exponent is degenerate. */
-    if (!TEST_ptr(rsakey = load_example_rsa_key())
-        || !TEST_true(EVP_PKEY_get_bn_param(rsakey, OSSL_PKEY_PARAM_RSA_N, &n)))
-        goto err;
-
-    if (!TEST_ptr(e = BN_new())
-        || !TEST_true(BN_set_word(e, (BN_ULONG)idx))) /* idx is 0 or 1 */
-        goto err;
-
-    if (!TEST_ptr(bld = OSSL_PARAM_BLD_new())
-        || !TEST_true(OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_N, n))
-        || !TEST_true(OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_E, e))
-        || !TEST_ptr(params = OSSL_PARAM_BLD_to_param(bld)))
-        goto err;
-
-    if (!TEST_ptr(genctx = EVP_PKEY_CTX_new_from_name(testctx, "RSA", NULL))
-        || !TEST_int_gt(EVP_PKEY_fromdata_init(genctx), 0)
-        || !TEST_int_gt(EVP_PKEY_fromdata(genctx, &pubkey, EVP_PKEY_PUBLIC_KEY,
-                            params),
-            0))
-        goto err;
-
-    ERR_clear_error();
-    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, pubkey, NULL))
-        || !TEST_int_eq(EVP_PKEY_encapsulate_init(ctx, NULL), 0)
-        || !TEST_int_eq(ERR_GET_REASON(ERR_get_error()), PROV_R_INVALID_KEY))
-        goto err;
-
-    testresult = 1;
-err:
-    EVP_PKEY_CTX_free(ctx);
-    EVP_PKEY_CTX_free(genctx);
-    EVP_PKEY_free(pubkey);
-    EVP_PKEY_free(rsakey);
-    OSSL_PARAM_free(params);
-    OSSL_PARAM_BLD_free(bld);
-    BN_free(e);
-    BN_free(n);
-    return testresult;
-}
-
-/*
- * A ciphertext c in {0, 1, n - 1} is a fixed point or trivial case of RSADP,
- * so RSASVE recovery must reject it.  idx selects the ciphertext: 0, 1, or
- * n - 1.  The ciphertext length must equal the modulus length.
- */
-static int test_rsasve_degenerate_ciphertext(int idx)
-{
-    EVP_PKEY *rsakey = NULL;
-    EVP_PKEY_CTX *ctx = NULL;
-    BIGNUM *n = NULL;
-    unsigned char *ct = NULL;
-    unsigned char *secret = NULL;
-    size_t ctlen = 0;
-    size_t secretlen = 0;
-    int expected_reason = 0;
-    int testresult = 0;
-
-    if (!TEST_ptr(rsakey = load_example_rsa_key())
-        || !TEST_true(EVP_PKEY_get_bn_param(rsakey, OSSL_PKEY_PARAM_RSA_N, &n)))
-        goto err;
-
-    ctlen = secretlen = (size_t)EVP_PKEY_get_size(rsakey);
-    if (!TEST_ptr(ct = OPENSSL_zalloc(ctlen))
-        || !TEST_ptr(secret = OPENSSL_malloc(secretlen)))
-        goto err;
-
-    switch (idx) {
-    case 0: /* c = 0 */
-        expected_reason = RSA_R_DATA_TOO_SMALL;
-        break;
-    case 1: /* c = 1 */
-        ct[ctlen - 1] = 1;
-        expected_reason = RSA_R_DATA_TOO_SMALL;
-        break;
-    case 2: /* c = n - 1 */
-        if (!TEST_true(BN_sub_word(n, 1))
-            || !TEST_int_eq(BN_bn2binpad(n, ct, (int)ctlen), (int)ctlen))
-            goto err;
-        expected_reason = RSA_R_DATA_TOO_LARGE_FOR_MODULUS;
-        break;
-    default:
-        goto err;
-    }
-
-    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, rsakey, NULL))
-        || !TEST_int_eq(EVP_PKEY_decapsulate_init(ctx, NULL), 1)
-        || !TEST_int_eq(EVP_PKEY_CTX_set_kem_op(ctx, "RSASVE"), 1))
-        goto err;
-
-    ERR_clear_error();
-    if (!TEST_int_eq(EVP_PKEY_decapsulate(ctx, secret, &secretlen, ct, ctlen), 0)
-        || !TEST_int_eq(ERR_GET_REASON(ERR_get_error()), expected_reason))
-        goto err;
-
-    testresult = 1;
-err:
-    OPENSSL_free(secret);
-    OPENSSL_free(ct);
-    EVP_PKEY_CTX_free(ctx);
-    EVP_PKEY_free(rsakey);
-    BN_free(n);
-    return testresult;
-}
 
 /*
  * Test combinations of private, public, missing and private + public key
@@ -1456,13 +1423,11 @@ static int test_EC_priv_pub(void)
     bld = NULL;
 
     /*
-     * We indicate only parameters here, in spite of having built a key that
-     * has a private part, because the PEM_write_bio_PrivateKey_ex call is
-     * expected to fail because it does not support exporting a private EC
-     * key without a corresponding public key
+     * ossl_ec_key_fromdata() automatically generates the public key on import
+     * if one is not provided, so fail the test if a public key is not
+     * available.
      */
-    if (!test_selection(params_and_priv, OSSL_KEYMGMT_SELECT_ALL_PARAMETERS)
-        || test_selection(params_and_priv, OSSL_KEYMGMT_SELECT_PUBLIC_KEY))
+    if (!test_selection(params_and_priv, OSSL_KEYMGMT_SELECT_KEYPAIR))
         goto err;
 
     /* Test !priv and pub */
@@ -1520,11 +1485,11 @@ static int test_EC_priv_pub(void)
         goto err;
 
     /* Positive and negative testcase for EVP_PKEY_get1_encoded_public_key */
-    if (!TEST_int_gt(EVP_PKEY_get1_encoded_public_key(params_and_pub, &encoded), 0))
+    if (!TEST_size_t_gt(EVP_PKEY_get1_encoded_public_key(params_and_pub, &encoded), 0))
         goto err;
     OPENSSL_free(encoded);
     encoded = NULL;
-    if (!TEST_int_eq(EVP_PKEY_get1_encoded_public_key(just_params, &encoded), 0)) {
+    if (!TEST_size_t_eq(EVP_PKEY_get1_encoded_public_key(just_params, &encoded), 0)) {
         OPENSSL_free(encoded);
         encoded = NULL;
         goto err;
@@ -1535,7 +1500,7 @@ static int test_EC_priv_pub(void)
                          OSSL_PKEY_PARAM_ENCODED_PUBLIC_KEY,
                          buffer, sizeof(buffer), &len),
             1)
-        || !TEST_int_eq(len, 65))
+        || !TEST_size_t_eq(len, 65))
         goto err;
 
     len = 0;
@@ -1543,7 +1508,7 @@ static int test_EC_priv_pub(void)
                          OSSL_PKEY_PARAM_ENCODED_PUBLIC_KEY,
                          NULL, 0, &len),
             1)
-        || !TEST_int_eq(len, 65))
+        || !TEST_size_t_eq(len, 65))
         goto err;
 
     /* too-short buffer len*/
@@ -2456,7 +2421,7 @@ static int test_d2i_AutoPrivateKey(int i)
     int expected_id = ak->evptype;
 
     p = input;
-    if (!TEST_ptr(pkey = d2i_AutoPrivateKey(NULL, &p, input_len))
+    if (!TEST_ptr(pkey = d2i_AutoPrivateKey(NULL, &p, (long)input_len))
         || !TEST_ptr_eq(p, input + input_len)
         || !TEST_int_eq(EVP_PKEY_get_id(pkey), expected_id))
         goto done;
@@ -2511,7 +2476,7 @@ static struct ec_der_pub_keys_st {
  * Tests the range of the decoded EC char2 public point.
  * See ec_GF2m_simple_oct2point().
  */
-static int test_invalide_ec_char2_pub_range_decode(int id)
+static int test_invalid_ec_char2_pub_range_decode(int id)
 {
     int ret = 0;
     EVP_PKEY *pkey;
@@ -2565,7 +2530,7 @@ static int test_EVP_PKCS82PKEY_v2(int i)
 
     /* Can we parse PKCS#8 v2, ignoring the public key for now? */
     p = input;
-    p8inf = d2i_PKCS8_PRIV_KEY_INFO(NULL, &p, input_len);
+    p8inf = d2i_PKCS8_PRIV_KEY_INFO(NULL, &p, (long)input_len);
     if (!TEST_ptr(p8inf)
         || !TEST_true(p == input + input_len))
         goto done;
@@ -2748,7 +2713,7 @@ static int test_EVP_SM2_verify(void)
     EVP_PKEY_CTX *pctx = NULL;
     EVP_MD *sm3 = NULL;
 
-    bio = BIO_new_mem_buf(pubkey, strlen(pubkey));
+    bio = BIO_new_mem_buf(pubkey, (int)strlen(pubkey));
     if (!TEST_true(bio != NULL))
         goto done;
 
@@ -2773,7 +2738,7 @@ static int test_EVP_SM2_verify(void)
     if (!TEST_true(EVP_DigestVerifyInit(mctx, NULL, sm3, NULL, pkey)))
         goto done;
 
-    if (!TEST_int_gt(EVP_PKEY_CTX_set1_id(pctx, id, strlen(id)), 0))
+    if (!TEST_int_gt(EVP_PKEY_CTX_set1_id(pctx, id, (int)strlen(id)), 0))
         goto done;
 
     if (!TEST_true(EVP_DigestVerifyUpdate(mctx, msg, strlen(msg))))
@@ -2806,20 +2771,21 @@ static int test_EVP_SM2(void)
     EVP_MD_CTX *md_ctx_verify = NULL;
     EVP_PKEY_CTX *cctx = NULL;
     EVP_MD *check_md = NULL;
-
+    uint8_t sm2_id[] = {
+        0x01, 0x02, 0x03, 0x04, 0x6c, 0x65, 0x74, 0x74, 0x65, 0x72
+    };
+#ifndef OPENSSL_NO_X963KDF
     uint8_t ciphertext[128];
     size_t ctext_len = sizeof(ciphertext);
     size_t ctext_len_param = 0;
     uint8_t plaintext[8];
     size_t ptext_len = sizeof(plaintext);
     size_t ptext_len_param = 0;
-
-    uint8_t sm2_id[] = { 1, 2, 3, 4, 'l', 'e', 't', 't', 'e', 'r' };
-
     OSSL_PARAM sparams[2] = { OSSL_PARAM_END, OSSL_PARAM_END };
     OSSL_PARAM gparams[2] = { OSSL_PARAM_END, OSSL_PARAM_END };
     int i;
     char mdname[OSSL_MAX_NAME_SIZE];
+#endif
 
     if (!TEST_ptr(pctx = EVP_PKEY_CTX_new_from_name(testctx,
                       "SM2", testpropq)))
@@ -2912,7 +2878,7 @@ static int test_EVP_SM2(void)
         goto done;
 
     /* now check encryption/decryption */
-
+#ifndef OPENSSL_NO_X963KDF
     gparams[0] = OSSL_PARAM_construct_utf8_string(OSSL_ASYM_CIPHER_PARAM_DIGEST,
         mdname, sizeof(mdname));
     for (i = 0; i < 2; i++) {
@@ -2981,7 +2947,7 @@ static int test_EVP_SM2(void)
         if (!TEST_true(memcmp(plaintext, kMsg, sizeof(kMsg)) == 0))
             goto done;
     }
-
+#endif /* OPENSSL_NO_X963KDF */
     ret = 1;
 done:
     EVP_PKEY_CTX_free(pctx);
@@ -3373,7 +3339,7 @@ static struct keys_st {
 
 #ifndef OPENSSL_NO_ML_KEM
 static int
-ml_kem_seed_to_priv(const char *alg, const unsigned char *seed, int seedlen,
+ml_kem_seed_to_priv(const char *alg, const unsigned char *seed, size_t seedlen,
     unsigned char **ret, size_t *retlen)
 {
     OSSL_PARAM parr[2] = { OSSL_PARAM_END, OSSL_PARAM_END };
@@ -3513,33 +3479,11 @@ static int test_set_get_raw_keys(int tst)
         && test_set_get_raw_keys_int(tst, 1, 1);
 }
 
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-static int pkey_custom_check(EVP_PKEY *pkey)
-{
-    return 0xbeef;
-}
-
-static int pkey_custom_pub_check(EVP_PKEY *pkey)
-{
-    return 0xbeef;
-}
-
-static int pkey_custom_param_check(EVP_PKEY *pkey)
-{
-    return 0xbeef;
-}
-
-static EVP_PKEY_METHOD *custom_pmeth;
-#endif
-
 static int test_EVP_PKEY_check(int i)
 {
     int ret = 0;
     EVP_PKEY *pkey = NULL;
     EVP_PKEY_CTX *ctx = NULL;
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    EVP_PKEY_CTX *ctx2 = NULL;
-#endif
     const APK_DATA *ak = &keycheckdata[i];
     const unsigned char *input = ak->kder;
     size_t input_len = ak->size;
@@ -3567,31 +3511,10 @@ static int test_EVP_PKEY_check(int i)
     if (!TEST_int_eq(EVP_PKEY_param_check(ctx), expected_param_check))
         goto done;
 
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    ctx2 = EVP_PKEY_CTX_new_id(0xdefaced, NULL);
-    /* assign the pkey directly, as an internal test */
-    if (!EVP_PKEY_up_ref(pkey))
-        goto done;
-
-    ctx2->pkey = pkey;
-
-    if (!TEST_int_eq(EVP_PKEY_check(ctx2), 0xbeef))
-        goto done;
-
-    if (!TEST_int_eq(EVP_PKEY_public_check(ctx2), 0xbeef))
-        goto done;
-
-    if (!TEST_int_eq(EVP_PKEY_param_check(ctx2), 0xbeef))
-        goto done;
-#endif
-
     ret = 1;
 
 done:
     EVP_PKEY_CTX_free(ctx);
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    EVP_PKEY_CTX_free(ctx2);
-#endif
     EVP_PKEY_free(pkey);
     return ret;
 }
@@ -3636,7 +3559,6 @@ static int test_CMAC_keygen(void)
 
     /*
      * This is a legacy method for CMACs, but should still work.
-     * This verifies that it works without an ENGINE.
      */
     kctx = EVP_PKEY_CTX_new_id(EVP_PKEY_CMAC, NULL);
 
@@ -3827,7 +3749,7 @@ static int test_X509_PUBKEY_inplace(void)
 
     if (!TEST_ptr(xp))
         goto done;
-    if (!TEST_ptr(d2i_X509_PUBKEY(&xp, &p, input_len)))
+    if (!TEST_ptr(d2i_X509_PUBKEY(&xp, &p, (long)input_len)))
         goto done;
 
     if (!TEST_ptr(X509_PUBKEY_get0(xp)))
@@ -3836,7 +3758,7 @@ static int test_X509_PUBKEY_inplace(void)
     p = kExampleBadECPubKeyDER;
     input_len = sizeof(kExampleBadECPubKeyDER);
 
-    if (!TEST_ptr(xp = d2i_X509_PUBKEY(&xp, &p, input_len)))
+    if (!TEST_ptr(xp = d2i_X509_PUBKEY(&xp, &p, (long)input_len)))
         goto done;
 
     if (!TEST_true(X509_PUBKEY_get0(xp) == NULL))
@@ -3858,7 +3780,7 @@ static int test_X509_PUBKEY_dup(void)
 
     xp = X509_PUBKEY_new_ex(testctx, testpropq);
     if (!TEST_ptr(xp)
-        || !TEST_ptr(d2i_X509_PUBKEY(&xp, &p, input_len))
+        || !TEST_ptr(d2i_X509_PUBKEY(&xp, &p, (long)input_len))
         || !TEST_ptr(xq = X509_PUBKEY_dup(xp))
         || !TEST_ptr_ne(xp, xq))
         goto done;
@@ -3873,7 +3795,7 @@ static int test_X509_PUBKEY_dup(void)
     p = kExampleBadECPubKeyDER;
     input_len = sizeof(kExampleBadECPubKeyDER);
 
-    if (!TEST_ptr(xp = d2i_X509_PUBKEY(&xp, &p, input_len))
+    if (!TEST_ptr(xp = d2i_X509_PUBKEY(&xp, &p, (long)input_len))
         || !TEST_ptr(xq = X509_PUBKEY_dup(xp)))
         goto done;
 
@@ -4172,6 +4094,7 @@ static int test_RSA_OAEP_set_null_label(void)
     int ret = 0;
     EVP_PKEY *key = NULL;
     EVP_PKEY_CTX *key_ctx = NULL;
+    char *label = NULL;
 
     if (!TEST_ptr(key = load_example_rsa_key())
         || !TEST_ptr(key_ctx = EVP_PKEY_CTX_new_from_pkey(testctx, key, NULL))
@@ -4181,8 +4104,13 @@ static int test_RSA_OAEP_set_null_label(void)
     if (!TEST_true(EVP_PKEY_CTX_set_rsa_padding(key_ctx, RSA_PKCS1_OAEP_PADDING)))
         goto err;
 
-    if (!TEST_true(EVP_PKEY_CTX_set0_rsa_oaep_label(key_ctx, OPENSSL_strdup("foo"), 0)))
+    if (!TEST_ptr(label = OPENSSL_strdup("foo")))
         goto err;
+
+    if (!TEST_true(EVP_PKEY_CTX_set0_rsa_oaep_label(key_ctx, label, 0))) {
+        OPENSSL_free(label);
+        goto err;
+    }
 
     if (!TEST_true(EVP_PKEY_CTX_set0_rsa_oaep_label(key_ctx, NULL, 0)))
         goto err;
@@ -4467,10 +4395,16 @@ static int test_decrypt_null_chunks(void)
     unsigned char msg[] = "It was the best of times, it was the worst of times";
     unsigned char ciphertext[80];
     unsigned char plaintext[80];
+    unsigned char tag[16];
     /* We initialise tmp to a non zero value on purpose */
     int ctlen, ptlen, tmp = 99;
     int ret = 0;
     const int enc_offset = 10, dec_offset = 20;
+    OSSL_PARAM params[2];
+
+    params[0] = OSSL_PARAM_construct_octet_string(OSSL_CIPHER_PARAM_AEAD_TAG,
+        tag, sizeof(tag));
+    params[1] = OSSL_PARAM_construct_end();
 
     if (!TEST_ptr(cipher = EVP_CIPHER_fetch(testctx, "ChaCha20-Poly1305", testpropq))
         || !TEST_ptr(ctx = EVP_CIPHER_CTX_new())
@@ -4487,12 +4421,13 @@ static int test_decrypt_null_chunks(void)
             sizeof(msg) - enc_offset))
         || !TEST_int_eq(ctlen += tmp, sizeof(msg))
         || !TEST_true(EVP_EncryptFinal(ctx, ciphertext + ctlen, &tmp))
-        || !TEST_int_eq(tmp, 0))
+        || !TEST_int_eq(tmp, 0)
+        || !TEST_true(EVP_CIPHER_CTX_get_params(ctx, params)))
         goto err;
 
     /* Deliberately initialise tmp to a non zero value */
     tmp = 99;
-    if (!TEST_true(EVP_DecryptInit_ex(ctx, cipher, NULL, key, iv))
+    if (!TEST_true(EVP_DecryptInit_ex2(ctx, cipher, key, iv, params))
         || !TEST_true(EVP_DecryptUpdate(ctx, plaintext, &ptlen, ciphertext,
             dec_offset))
         /*
@@ -4616,168 +4551,51 @@ static int test_dhx_derive_rejects_bad_peer_q(void)
     BIGNUM *q_valid = NULL, *pub_local = NULL, *priv_local = NULL;
     BIGNUM *q_bad = NULL, *pub_bad = NULL;
 
-    static const unsigned char bin_p[] = {
-        0x87, 0xa8, 0xe6, 0x1d, 0xb4, 0xb6, 0x66, 0x3c,
-        0xff, 0xbb, 0xd1, 0x9c, 0x65, 0x19, 0x59, 0x99,
-        0x8c, 0xee, 0xf6, 0x08, 0x66, 0x0d, 0xd0, 0xf2,
-        0x5d, 0x2c, 0xee, 0xd4, 0x43, 0x5e, 0x3b, 0x00,
-        0xe0, 0x0d, 0xf8, 0xf1, 0xd6, 0x19, 0x57, 0xd4,
-        0xfa, 0xf7, 0xdf, 0x45, 0x61, 0xb2, 0xaa, 0x30,
-        0x16, 0xc3, 0xd9, 0x11, 0x34, 0x09, 0x6f, 0xaa,
-        0x3b, 0xf4, 0x29, 0x6d, 0x83, 0x0e, 0x9a, 0x7c,
-        0x20, 0x9e, 0x0c, 0x64, 0x97, 0x51, 0x7a, 0xbd,
-        0x5a, 0x8a, 0x9d, 0x30, 0x6b, 0xcf, 0x67, 0xed,
-        0x91, 0xf9, 0xe6, 0x72, 0x5b, 0x47, 0x58, 0xc0,
-        0x22, 0xe0, 0xb1, 0xef, 0x42, 0x75, 0xbf, 0x7b,
-        0x6c, 0x5b, 0xfc, 0x11, 0xd4, 0x5f, 0x90, 0x88,
-        0xb9, 0x41, 0xf5, 0x4e, 0xb1, 0xe5, 0x9b, 0xb8,
-        0xbc, 0x39, 0xa0, 0xbf, 0x12, 0x30, 0x7f, 0x5c,
-        0x4f, 0xdb, 0x70, 0xc5, 0x81, 0xb2, 0x3f, 0x76,
-        0xb6, 0x3a, 0xca, 0xe1, 0xca, 0xa6, 0xb7, 0x90,
-        0x2d, 0x52, 0x52, 0x67, 0x35, 0x48, 0x8a, 0x0e,
-        0xf1, 0x3c, 0x6d, 0x9a, 0x51, 0xbf, 0xa4, 0xab,
-        0x3a, 0xd8, 0x34, 0x77, 0x96, 0x52, 0x4d, 0x8e,
-        0xf6, 0xa1, 0x67, 0xb5, 0xa4, 0x18, 0x25, 0xd9,
-        0x67, 0xe1, 0x44, 0xe5, 0x14, 0x05, 0x64, 0x25,
-        0x1c, 0xca, 0xcb, 0x83, 0xe6, 0xb4, 0x86, 0xf6,
-        0xb3, 0xca, 0x3f, 0x79, 0x71, 0x50, 0x60, 0x26,
-        0xc0, 0xb8, 0x57, 0xf6, 0x89, 0x96, 0x28, 0x56,
-        0xde, 0xd4, 0x01, 0x0a, 0xbd, 0x0b, 0xe6, 0x21,
-        0xc3, 0xa3, 0x96, 0x0a, 0x54, 0xe7, 0x10, 0xc3,
-        0x75, 0xf2, 0x63, 0x75, 0xd7, 0x01, 0x41, 0x03,
-        0xa4, 0xb5, 0x43, 0x30, 0xc1, 0x98, 0xaf, 0x12,
-        0x61, 0x16, 0xd2, 0x27, 0x6e, 0x11, 0x71, 0x5f,
-        0x69, 0x38, 0x77, 0xfa, 0xd7, 0xef, 0x09, 0xca,
-        0xdb, 0x09, 0x4a, 0xe9, 0x1e, 0x1a, 0x15, 0x97
-    };
-    static const unsigned char bin_g[] = {
-        0x3F, 0xB3, 0x2C, 0x9B, 0x73, 0x13, 0x4D, 0x0B,
-        0x2E, 0x77, 0x50, 0x66, 0x60, 0xED, 0xBD, 0x48,
-        0x4C, 0xA7, 0xB1, 0x8F, 0x21, 0xEF, 0x20, 0x54,
-        0x07, 0xF4, 0x79, 0x3A, 0x1A, 0x0B, 0xA1, 0x25,
-        0x10, 0xDB, 0xC1, 0x50, 0x77, 0xBE, 0x46, 0x3F,
-        0xFF, 0x4F, 0xED, 0x4A, 0xAC, 0x0B, 0xB5, 0x55,
-        0xBE, 0x3A, 0x6C, 0x1B, 0x0C, 0x6B, 0x47, 0xB1,
-        0xBC, 0x37, 0x73, 0xBF, 0x7E, 0x8C, 0x6F, 0x62,
-        0x90, 0x12, 0x28, 0xF8, 0xC2, 0x8C, 0xBB, 0x18,
-        0xA5, 0x5A, 0xE3, 0x13, 0x41, 0x00, 0x0A, 0x65,
-        0x01, 0x96, 0xF9, 0x31, 0xC7, 0x7A, 0x57, 0xF2,
-        0xDD, 0xF4, 0x63, 0xE5, 0xE9, 0xEC, 0x14, 0x4B,
-        0x77, 0x7D, 0xE6, 0x2A, 0xAA, 0xB8, 0xA8, 0x62,
-        0x8A, 0xC3, 0x76, 0xD2, 0x82, 0xD6, 0xED, 0x38,
-        0x64, 0xE6, 0x79, 0x82, 0x42, 0x8E, 0xBC, 0x83,
-        0x1D, 0x14, 0x34, 0x8F, 0x6F, 0x2F, 0x91, 0x93,
-        0xB5, 0x04, 0x5A, 0xF2, 0x76, 0x71, 0x64, 0xE1,
-        0xDF, 0xC9, 0x67, 0xC1, 0xFB, 0x3F, 0x2E, 0x55,
-        0xA4, 0xBD, 0x1B, 0xFF, 0xE8, 0x3B, 0x9C, 0x80,
-        0xD0, 0x52, 0xB9, 0x85, 0xD1, 0x82, 0xEA, 0x0A,
-        0xDB, 0x2A, 0x3B, 0x73, 0x13, 0xD3, 0xFE, 0x14,
-        0xC8, 0x48, 0x4B, 0x1E, 0x05, 0x25, 0x88, 0xB9,
-        0xB7, 0xD2, 0xBB, 0xD2, 0xDF, 0x01, 0x61, 0x99,
-        0xEC, 0xD0, 0x6E, 0x15, 0x57, 0xCD, 0x09, 0x15,
-        0xB3, 0x35, 0x3B, 0xBB, 0x64, 0xE0, 0xEC, 0x37,
-        0x7F, 0xD0, 0x28, 0x37, 0x0D, 0xF9, 0x2B, 0x52,
-        0xC7, 0x89, 0x14, 0x28, 0xCD, 0xC6, 0x7E, 0xB6,
-        0x18, 0x4B, 0x52, 0x3D, 0x1D, 0xB2, 0x46, 0xC3,
-        0x2F, 0x63, 0x07, 0x84, 0x90, 0xF0, 0x0E, 0xF8,
-        0xD6, 0x47, 0xD1, 0x48, 0xD4, 0x79, 0x54, 0x51,
-        0x5E, 0x23, 0x27, 0xCF, 0xEF, 0x98, 0xC5, 0x82,
-        0x66, 0x4B, 0x4C, 0x0F, 0x6C, 0xC4, 0x16, 0x59
-    };
+    const char *hex_p = "87a8e61db4b6663cffbbd19c651959998ceef608660dd0f25d2ceed4435e3b00"
+                        "e00df8f1d61957d4faf7df4561b2aa3016c3d91134096faa3bf4296d830e9a7c"
+                        "209e0c6497517abd5a8a9d306bcf67ed91f9e6725b4758c022e0b1ef4275bf7b"
+                        "6c5bfc11d45f9088b941f54eb1e59bb8bc39a0bf12307f5c4fdb70c581b23f76"
+                        "b63acae1caa6b7902d52526735488a0ef13c6d9a51bfa4ab3ad8347796524d8e"
+                        "f6a167b5a41825d967e144e5140564251ccacb83e6b486f6b3ca3f7971506026"
+                        "c0b857f689962856ded4010abd0be621c3a3960a54e710c375f26375d7014103"
+                        "a4b54330c198af126116d2276e11715f693877fad7ef09cadb094ae91e1a1597";
+    const char *hex_g = "3FB32C9B73134D0B2E77506660EDBD484CA7B18F21EF205407F4793A1A0BA125"
+                        "10DBC15077BE463FFF4FED4AAC0BB555BE3A6C1B0C6B47B1BC3773BF7E8C6F62"
+                        "901228F8C28CBB18A55AE31341000A650196F931C77A57F2DDF463E5E9EC144B"
+                        "777DE62AAAB8A8628AC376D282D6ED3864E67982428EBC831D14348F6F2F9193"
+                        "B5045AF2767164E1DFC967C1FB3F2E55A4BD1BFFE83B9C80D052B985D182EA0A"
+                        "DB2A3B7313D3FE14C8484B1E052588B9B7D2BBD2DF016199ECD06E1557CD0915"
+                        "B3353BBB64E0EC377FD028370DF92B52C7891428CDC67EB6184B523D1DB246C3"
+                        "2F63078490F00EF8D647D148D47954515E2327CFEF98C582664B4C0F6CC41659";
 
-    static const unsigned char bin_q_valid[] = {
-        0x8C, 0xF8, 0x36, 0x42, 0xA7, 0x09, 0xA0, 0x97,
-        0xB4, 0x47, 0x99, 0x76, 0x40, 0x12, 0x9D, 0xA2,
-        0x99, 0xB1, 0xA4, 0x7D, 0x1E, 0xB3, 0x75, 0x0B,
-        0xA3, 0x08, 0xB0, 0xFE, 0x64, 0xF5, 0xFB, 0xD3
-    };
-    static const unsigned char bin_local_pub[] = {
-        0x79, 0x6e, 0x15, 0x43, 0x14, 0x70, 0xac, 0x86,
-        0xfa, 0x8a, 0x78, 0xb8, 0xbc, 0xdd, 0x1f, 0x35,
-        0x89, 0xdb, 0xf1, 0x5f, 0xfe, 0x0e, 0x0a, 0x7a,
-        0x41, 0xdd, 0x86, 0x40, 0x88, 0x7f, 0x3c, 0xc3,
-        0xf0, 0x43, 0x9e, 0x28, 0x1f, 0x4c, 0xf3, 0x80,
-        0x0b, 0xac, 0x2d, 0xbd, 0xfc, 0xda, 0x58, 0x9b,
-        0x26, 0xcc, 0x82, 0x85, 0x12, 0x08, 0x5c, 0xe0,
-        0xd3, 0xe5, 0x7a, 0xa1, 0x3c, 0xd9, 0xe7, 0xa4,
-        0x66, 0xd8, 0x81, 0xba, 0xce, 0x91, 0xed, 0x10,
-        0xc6, 0x06, 0x4a, 0xb3, 0x6e, 0x0d, 0x66, 0x36,
-        0x7c, 0x4b, 0xfe, 0xd5, 0x6a, 0x9f, 0x90, 0x7e,
-        0x4d, 0xae, 0xc1, 0x67, 0x32, 0xfb, 0x5c, 0x54,
-        0x89, 0x1c, 0xb0, 0xd2, 0x62, 0x51, 0xfd, 0x61,
-        0xc3, 0x20, 0x40, 0x77, 0x42, 0x46, 0xb3, 0xf8,
-        0xbd, 0xcd, 0x5e, 0xf6, 0x0e, 0x68, 0x47, 0xcd,
-        0xd6, 0x9b, 0xd6, 0xd3, 0x18, 0xd1, 0xcd, 0xa0,
-        0xe8, 0xa3, 0x0a, 0x71, 0x6d, 0xe4, 0xdc, 0x1a,
-        0x4e, 0xb9, 0x9b, 0x06, 0x86, 0xb7, 0x71, 0x20,
-        0xc4, 0xb6, 0x9b, 0x00, 0x05, 0xf6, 0xa8, 0xc3,
-        0xae, 0x76, 0x8d, 0x23, 0xc0, 0x8c, 0x85, 0xbd,
-        0x1d, 0x58, 0xf4, 0x0d, 0xc0, 0x13, 0x8d, 0x62,
-        0x77, 0x43, 0x61, 0x37, 0xae, 0x69, 0x77, 0x9f,
-        0xdc, 0x21, 0x8c, 0x07, 0x1c, 0x14, 0x82, 0x6f,
-        0x47, 0x15, 0x62, 0x03, 0x3e, 0x85, 0xff, 0xc9,
-        0x9a, 0x21, 0x47, 0xd5, 0x39, 0xe2, 0x74, 0x13,
-        0x6a, 0x4a, 0x1e, 0x7f, 0x1d, 0xb9, 0x75, 0x83,
-        0xb5, 0x1d, 0xc0, 0x38, 0x5a, 0x52, 0xd7, 0x38,
-        0x39, 0x63, 0x75, 0x8d, 0x89, 0x33, 0x98, 0xa8,
-        0xd0, 0x13, 0xfd, 0xba, 0xd2, 0x0d, 0xdf, 0x30,
-        0xfb, 0xe0, 0x5f, 0xbb, 0x22, 0x49, 0x91, 0x3a,
-        0xe6, 0x75, 0x1b, 0x6b, 0x24, 0x6a, 0xe5, 0x62,
-        0x2b, 0xa2, 0x6c, 0x48, 0x27, 0x41, 0x7c, 0x2d
-    };
-    static const unsigned char bin_local_priv[] = {
-        0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
-        0x99, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66,
-        0x77, 0x88, 0x99, 0x00, 0x11, 0x22, 0x33, 0x44,
-        0x55, 0x66, 0x77, 0x88, 0x99, 0x00, 0x11, 0x22
-    };
+    const char *hex_q_valid = "8CF83642A709A097B447997640129DA299B1A47D1EB3750BA308B0FE64F5FBD3";
+    const char *hex_local_pub = "796e15431470ac86fa8a78b8bcdd1f3589dbf15ffe0e0a7a41dd8640887f3cc3"
+                                "f0439e281f4cf3800bac2dbdfcda589b26cc828512085ce0d3e57aa13cd9e7a4"
+                                "66d881bace91ed10c6064ab36e0d66367c4bfed56a9f907e4daec16732fb5c54"
+                                "891cb0d26251fd61c32040774246b3f8bdcd5ef60e6847cdd69bd6d318d1cda0"
+                                "e8a30a716de4dc1a4eb99b0686b77120c4b69b0005f6a8c3ae768d23c08c85bd"
+                                "1d58f40dc0138d6277436137ae69779fdc218c071c14826f471562033e85ffc9"
+                                "9a2147d539e274136a4a1e7f1db97583b51dc0385a52d7383963758d893398a8"
+                                "d013fdbad20ddf30fbe05fbb2249913ae6751b6b246ae5622ba26c4827417c2d";
+    const char *hex_local_priv = "1122334455667788990011223344556677889900112233445566778899001122";
 
     /* Remote malicious parameters */
-    static const unsigned char bin_remote_q[] = { 0x09, 0xf5 };
-    static const unsigned char bin_remote_pub[] = {
-        0x54, 0xc0, 0x57, 0x90, 0x3d, 0x36, 0x22, 0x35,
-        0xa6, 0x5c, 0x03, 0xf0, 0x01, 0xd8, 0xa3, 0xea,
-        0x25, 0x28, 0x36, 0xb3, 0x58, 0x02, 0x50, 0xab,
-        0xdc, 0x0a, 0x10, 0x83, 0x45, 0x1a, 0xf0, 0x12,
-        0x6f, 0xd1, 0x50, 0xf9, 0xe8, 0xd2, 0x12, 0xb3,
-        0x84, 0xae, 0x0c, 0x23, 0xaa, 0x7c, 0x67, 0xfe,
-        0x85, 0x13, 0x68, 0x11, 0x4c, 0xcc, 0x06, 0x1a,
-        0x66, 0x1e, 0x98, 0x6b, 0xd7, 0xe6, 0x3d, 0x25,
-        0x75, 0x13, 0x33, 0x9a, 0x69, 0x14, 0xcb, 0xfa,
-        0xb2, 0x09, 0xad, 0x79, 0x3e, 0xf2, 0x57, 0x04,
-        0xcd, 0x53, 0x2d, 0xdf, 0xb7, 0xe6, 0x93, 0xde,
-        0x70, 0x1d, 0x17, 0xe6, 0x29, 0xef, 0x3c, 0x18,
-        0x4d, 0x40, 0xd5, 0xfe, 0xa1, 0xf9, 0xed, 0xb8,
-        0x9c, 0x5b, 0xf8, 0xd7, 0xaa, 0x19, 0xe3, 0x37,
-        0x4f, 0x80, 0x59, 0x32, 0x15, 0x9c, 0xa7, 0xb5,
-        0xd5, 0x73, 0xb9, 0xe2, 0xf3, 0xc9, 0x4f, 0xe7,
-        0x47, 0xc4, 0xa3, 0xb0, 0x9e, 0x31, 0xaf, 0xa3,
-        0x78, 0x8d, 0x35, 0x83, 0x3a, 0xaf, 0x2a, 0xc8,
-        0xae, 0x8b, 0xc4, 0x85, 0x00, 0x13, 0x14, 0x64,
-        0xe7, 0x93, 0xa2, 0xe0, 0x35, 0x2e, 0x7c, 0x3e,
-        0xd9, 0xda, 0x9f, 0xcf, 0x89, 0xb1, 0x21, 0xbc,
-        0x1c, 0xee, 0x83, 0xc5, 0x44, 0x21, 0x4c, 0xeb,
-        0x33, 0x38, 0xb1, 0x4a, 0xc6, 0x89, 0x19, 0x68,
-        0x35, 0x17, 0x46, 0xea, 0xf6, 0x2b, 0xb5, 0x17,
-        0xeb, 0x98, 0xfc, 0x63, 0x3d, 0x8d, 0x23, 0x5b,
-        0xac, 0x37, 0xbc, 0x08, 0xe4, 0x7f, 0x18, 0x51,
-        0xd0, 0x55, 0x01, 0x94, 0x9a, 0x67, 0x33, 0x96,
-        0x5a, 0xdb, 0xfe, 0x8e, 0x43, 0xf7, 0xc3, 0xb9,
-        0x3c, 0xa7, 0x51, 0x5c, 0xd6, 0xab, 0x36, 0xd7,
-        0xef, 0x26, 0xbb, 0x0f, 0xd6, 0x03, 0x3a, 0xbc,
-        0x39, 0x61, 0x3e, 0x88, 0x0f, 0xff, 0xc8, 0x72,
-        0x9b, 0x03, 0xbf, 0xea, 0xdd, 0xf0, 0x88, 0x33
-    };
+    const char *hex_remote_q = "09f5";
+    const char *hex_remote_pub = "54c057903d362235a65c03f001d8a3ea252836b3580250abdc0a1083451af012"
+                                 "6fd150f9e8d212b384ae0c23aa7c67fe851368114ccc061a661e986bd7e63d25"
+                                 "7513339a6914cbfab209ad793ef25704cd532ddfb7e693de701d17e629ef3c18"
+                                 "4d40d5fea1f9edb89c5bf8d7aa19e3374f805932159ca7b5d573b9e2f3c94fe7"
+                                 "47c4a3b09e31afa3788d35833aaf2ac8ae8bc48500131464e793a2e0352e7c3e"
+                                 "d9da9fcf89b121bc1cee83c544214ceb3338b14ac6891968351746eaf62bb517"
+                                 "eb98fc633d8d235bac37bc08e47f1851d05501949a6733965adbfe8e43f7c3b9"
+                                 "3ca7515cd6ab36d7ef26bb0fd6033abc39613e880fffc8729b03bfeaddf08833";
 
-    if (!TEST_ptr(p = BN_bin2bn(bin_p, sizeof(bin_p), NULL))
-        || !TEST_ptr(g = BN_bin2bn(bin_g, sizeof(bin_g), NULL)))
+    if (!TEST_true(BN_hex2bn(&p, hex_p)) || !TEST_true(BN_hex2bn(&g, hex_g)))
         goto err;
 
-    if (!TEST_ptr(q_valid = BN_bin2bn(bin_q_valid, sizeof(bin_q_valid), NULL))
-        || !TEST_ptr(pub_local
-            = BN_bin2bn(bin_local_pub, sizeof(bin_local_pub), NULL))
-        || !TEST_true(priv_local
-            = BN_bin2bn(bin_local_priv, sizeof(bin_local_priv), NULL)))
+    if (!TEST_true(BN_hex2bn(&q_valid, hex_q_valid))
+        || !TEST_true(BN_hex2bn(&pub_local, hex_local_pub))
+        || !TEST_true(BN_hex2bn(&priv_local, hex_local_priv)))
         goto err;
 
     if (!TEST_ptr(bld = OSSL_PARAM_BLD_new())
@@ -4801,9 +4619,8 @@ static int test_dhx_derive_rejects_bad_peer_q(void)
     bld = NULL;
     pctx = NULL;
 
-    if (!TEST_ptr(q_bad = BN_bin2bn(bin_remote_q, sizeof(bin_remote_q), NULL))
-        || !TEST_ptr(pub_bad
-            = BN_bin2bn(bin_remote_pub, sizeof(bin_remote_pub), NULL)))
+    if (!TEST_true(BN_hex2bn(&q_bad, hex_remote_q))
+        || !TEST_true(BN_hex2bn(&pub_bad, hex_remote_pub)))
         goto err;
 
     if (!TEST_ptr(bld = OSSL_PARAM_BLD_new())
@@ -4848,126 +4665,7 @@ err:
     EVP_PKEY_free(remote_key);
     return ret;
 }
-
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-/*
- * Regression test for issue 32541: the default DH method's finish slot
- * freed the cached Montgomery context without clearing the pointer, so
- * warming the cache, then switching method, then freeing the key would
- * free that cache twice.
- */
-static int test_dh_finish_set_method(void)
-{
-    DH *dh = NULL;
-    DH_METHOD *method = NULL;
-    unsigned char *buf = NULL;
-    int testresult = 0;
-
-    if (nullprov != NULL) {
-        testresult = TEST_skip("Test does not support a non-default library context");
-        goto err;
-    }
-
-    if (!TEST_ptr(dh = DH_get_2048_256())
-        || !TEST_true(DH_generate_key(dh)))
-        goto err;
-
-    /*
-     * Warm the Montgomery cache so the finish slot has something to free.
-     * Deriving against the key's own pub_key is only meant to touch the
-     * Montgomery path, not to perform a real derivation.
-     */
-    if (!TEST_ptr(buf = OPENSSL_malloc(DH_size(dh)))
-        || !TEST_int_gt(DH_compute_key(buf, DH_get0_pub_key(dh), dh), 0))
-        goto err;
-    OPENSSL_free(buf);
-    buf = NULL;
-
-    /*
-     * Switch to a copy of the default method; the finish slot frees the
-     * cache.  Freeing the key below calls the finish slot again.
-     * Note that the key holds a raw pointer to the method, so the method
-     * must outlive the key and is only freed in the cleanup below.
-     */
-    if (!TEST_ptr(method = DH_meth_dup(DH_get_default_method()))
-        || !TEST_true(DH_set_method(dh, method)))
-        goto err;
-
-    /* Exercise the key once; success proves the cache was rebuilt */
-    if (!TEST_ptr(buf = OPENSSL_malloc(DH_size(dh)))
-        || !TEST_int_gt(DH_compute_key(buf, DH_get0_pub_key(dh), dh), 0))
-        goto err;
-
-    testresult = 1;
-err:
-    OPENSSL_free(buf);
-    DH_free(dh);
-    DH_meth_free(method);
-    return testresult;
-}
-#endif
 #endif /* !OPENSSL_NO_DH */
-
-#if !defined(OPENSSL_NO_DEPRECATED_3_0) && !defined(OPENSSL_NO_DSA)
-/*
- * Regression test for issue 32541: the default DSA method's finish slot
- * freed the cached Montgomery context without clearing the pointer, so
- * warming the cache, then switching method, then freeing the key would
- * free that cache twice.
- */
-static int test_dsa_finish_set_method(void)
-{
-    DSA *dsa = NULL;
-    DSA_METHOD *method = NULL;
-    DSA_SIG *sig = NULL;
-    int testresult = 0;
-    unsigned char dgst[20];
-    /* Same seed as test/dsatest.c, for fast deterministic parameters */
-    static unsigned char seed[20] = {
-        0xd5, 0x01, 0x4e, 0x4b, 0x60, 0xef, 0x2b, 0xa8, 0xb6, 0x21,
-        0x1b, 0x40, 0x62, 0xba, 0x32, 0x24, 0xe0, 0x42, 0x7d, 0xd3
-    };
-
-    if (nullprov != NULL) {
-        testresult = TEST_skip("Test does not support a non-default library context");
-        goto err;
-    }
-
-    if (!TEST_ptr(dsa = DSA_new())
-        || !TEST_true(DSA_generate_parameters_ex(dsa, 512, seed, 20,
-            NULL, NULL, NULL))
-        || !TEST_true(DSA_generate_key(dsa)))
-        goto err;
-
-    /* Warm the Montgomery cache so the finish slot has something to free */
-    memset(dgst, 0, sizeof(dgst));
-    if (!TEST_ptr(sig = DSA_do_sign(dgst, sizeof(dgst), dsa)))
-        goto err;
-    DSA_SIG_free(sig);
-    sig = NULL;
-
-    /*
-     * Switch to a copy of the default method; the finish slot frees the
-     * cache.  Freeing the key below calls the finish slot again.
-     * Note that the key holds a raw pointer to the method, so the method
-     * must outlive the key and is only freed in the cleanup below.
-     */
-    if (!TEST_ptr(method = DSA_meth_dup(DSA_get_default_method()))
-        || !TEST_true(DSA_set_method(dsa, method)))
-        goto err;
-
-    /* Exercise the key once; success proves the cache was rebuilt */
-    if (!TEST_ptr(sig = DSA_do_sign(dgst, sizeof(dgst), dsa)))
-        goto err;
-
-    testresult = 1;
-err:
-    DSA_SIG_free(sig);
-    DSA_free(dsa);
-    DSA_meth_free(method);
-    return testresult;
-}
-#endif
 
 /*
  * We test what happens with an empty template.  For the sake of this test,
@@ -5134,13 +4832,12 @@ static int test_evp_iv_aes(int idx)
         1, 2, 3, 4, 5, 6, 7, 8,
         9, 10, 11, 12, 13, 14, 15, 16
     };
-    unsigned char ciphertext[32], oiv[16], iv[16];
-    unsigned char *ref_iv;
+    unsigned char ciphertext[32], oiv1[16], oiv[16], iv[16], uiv[16];
+    unsigned char *ref_iv, *start_iv = init_iv;
     unsigned char cbc_state[16] = {
         0x10, 0x2f, 0x05, 0xcc, 0xc2, 0x55, 0x72, 0xb9,
         0x88, 0xe6, 0x4a, 0x17, 0x10, 0x74, 0x22, 0x5e
     };
-
     unsigned char ofb_state[16] = {
         0x76, 0xe6, 0x66, 0x61, 0xd0, 0x8a, 0xe4, 0x64,
         0xdd, 0x66, 0xbf, 0x00, 0xf0, 0xe3, 0x6f, 0xfd
@@ -5204,6 +4901,12 @@ static int test_evp_iv_aes(int idx)
         ref_iv = gcm_state;
         ref_len = sizeof(gcm_state);
         break;
+    case 12:
+        ref_iv = NULL;
+        ref_len = 0;
+        start_iv = NULL; /* This will cause a random iv to be generated internally */
+        type = EVP_CIPHER_fetch(testctx, "aes-128-gcm", testpropq);
+        break;
     case 4:
         type = EVP_aes_128_ccm();
         /* FALLTHROUGH */
@@ -5232,7 +4935,8 @@ static int test_evp_iv_aes(int idx)
 
     if (!TEST_ptr(type)
         || !TEST_ptr((ctx = EVP_CIPHER_CTX_new()))
-        || !TEST_true(EVP_EncryptInit_ex(ctx, type, NULL, key, init_iv))
+        || !TEST_true(EVP_EncryptInit_ex(ctx, type, NULL, key, start_iv))
+        || !TEST_true(EVP_CIPHER_CTX_get_original_iv(ctx, oiv1, sizeof(oiv1)))
         || !TEST_true(EVP_EncryptUpdate(ctx, ciphertext, &len, msg,
             (int)sizeof(msg)))
         || !TEST_true(EVP_CIPHER_CTX_get_original_iv(ctx, oiv, sizeof(oiv)))
@@ -5241,22 +4945,24 @@ static int test_evp_iv_aes(int idx)
         goto err;
     ivlen = EVP_CIPHER_CTX_get_iv_length(ctx);
 
-    if (!TEST_int_gt(ivlen, 0))
+    if (!TEST_size_t_gt(ivlen, 0))
         goto err;
 
-    if (!TEST_mem_eq(init_iv, ivlen, oiv, ivlen)
-        || !TEST_mem_eq(ref_iv, ref_len, iv, ivlen))
+    if (start_iv == NULL)
+        start_iv = oiv1;
+    if (!TEST_mem_eq(start_iv, ivlen, oiv, ivlen)
+        || (ref_iv != NULL && !TEST_mem_eq(ref_iv, ref_len, iv, ivlen)))
         goto err;
 
     /* CBC, OFB, and CFB modes: the updated iv must be reset after reinit */
     if (!TEST_true(EVP_EncryptInit_ex(ctx, NULL, NULL, NULL, NULL))
-        || !TEST_true(EVP_CIPHER_CTX_get_updated_iv(ctx, iv, sizeof(iv))))
+        || !TEST_true(EVP_CIPHER_CTX_get_updated_iv(ctx, uiv, sizeof(uiv))))
         goto err;
     if (iv_reset) {
-        if (!TEST_mem_eq(init_iv, ivlen, iv, ivlen))
+        if (!TEST_mem_eq(start_iv, ivlen, uiv, ivlen))
             goto err;
     } else {
-        if (!TEST_mem_eq(ref_iv, ivlen, iv, ivlen))
+        if (!TEST_mem_eq(uiv, ivlen, iv, ivlen))
             goto err;
     }
 
@@ -5358,7 +5064,7 @@ static int test_evp_iv_des(int idx)
         goto err;
     ivlen = EVP_CIPHER_CTX_get_iv_length(ctx);
 
-    if (!TEST_int_gt(ivlen, 0))
+    if (!TEST_size_t_gt(ivlen, 0))
         goto err;
 
     if (!TEST_mem_eq(init_iv, ivlen, oiv, ivlen)
@@ -5656,7 +5362,9 @@ static int evp_init_seq_set_iv(EVP_CIPHER_CTX *ctx, const EVP_INIT_TEST_st *t)
     int res = 0;
 
     if (t->ivlen != 0) {
-        if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, t->ivlen, NULL), 0))
+        if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN,
+                             (int)t->ivlen, NULL),
+                0))
             goto err;
     }
     if (!TEST_true(EVP_CipherInit_ex(ctx, NULL, NULL, NULL, t->iv, -1)))
@@ -5716,14 +5424,14 @@ static int test_evp_init_seq(int idx)
         errmsg = "FINAL_ENC_INIT";
         goto err;
     }
-    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, t->input, t->inlen))) {
+    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, t->input, (int)t->inlen))) {
         errmsg = "CIPHER_UPDATE";
         goto err;
     }
     if (t->finalenc == 0 && t->tag != NULL) {
         /* Set expected tag */
         if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_SET_TAG,
-                             t->taglen, (void *)t->tag),
+                             (int)t->taglen, (void *)t->tag),
                 0)) {
             errmsg = "SET_TAG";
             goto err;
@@ -5738,7 +5446,9 @@ static int test_evp_init_seq(int idx)
         goto err;
     }
     if (t->finalenc != 0 && t->tag != NULL) {
-        if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG, taglen, tag), 0)) {
+        if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG,
+                             (int)taglen, tag),
+                0)) {
             errmsg = "GET_TAG";
             goto err;
         }
@@ -5775,14 +5485,16 @@ static int test_evp_reinit_seq(int idx)
         /* setup cipher context */
         || !TEST_true(EVP_CipherInit_ex2(ctx, type, t->key, t->iv, t->initenc, NULL))
         /* first iteration */
-        || !TEST_true(EVP_CipherUpdate(ctx, outbuf1, &outlen1, t->input, t->inlen))
+        || !TEST_true(EVP_CipherUpdate(ctx, outbuf1, &outlen1, t->input,
+            (int)t->inlen))
         || !TEST_true(EVP_CipherFinal_ex(ctx, outbuf1, &outlen_final))
         /* check test results iteration 1 */
         || !TEST_mem_eq(t->expected, t->expectedlen, outbuf1, outlen1 + outlen_final)
         /* now re-init the context (same cipher, key and iv) */
         || !TEST_true(EVP_CipherInit_ex2(ctx, NULL, NULL, NULL, -1, NULL))
         /* second iteration */
-        || !TEST_true(EVP_CipherUpdate(ctx, outbuf2, &outlen2, t->input, t->inlen))
+        || !TEST_true(EVP_CipherUpdate(ctx, outbuf2, &outlen2,
+            t->input, (int)t->inlen))
         || !TEST_true(EVP_CipherFinal_ex(ctx, outbuf2, &outlen_final))
         /* check test results iteration 2 */
         || !TEST_mem_eq(t->expected, t->expectedlen, outbuf2, outlen2 + outlen_final))
@@ -5839,7 +5551,8 @@ static int test_evp_reset(int idx)
         errmsg = "PADDING";
         goto err;
     }
-    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, t->input, t->inlen))) {
+    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1,
+            t->input, (int)t->inlen))) {
         errmsg = "CIPHER_UPDATE";
         goto err;
     }
@@ -5855,7 +5568,8 @@ static int test_evp_reset(int idx)
         errmsg = "CIPHER_REINIT";
         goto err;
     }
-    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, t->input, t->inlen))) {
+    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1,
+            t->input, (int)t->inlen))) {
         errmsg = "CIPHER_UPDATE (reinit)";
         goto err;
     }
@@ -5936,6 +5650,11 @@ static int test_evp_updated_iv(int idx)
     if (!TEST_true(EVP_CIPHER_CTX_get_updated_iv(ctx, updated_iv, sizeof(updated_iv)))) {
         errmsg = "CIPHER_CTX_GET_UPDATED_IV";
         goto err;
+    } else {
+        if (fips_provider_version_ge(testctx, 3, 6, 0) && !TEST_false(ERR_peek_error())) {
+            errmsg = "CIPHER_CTX_GET_UPDATED_IV_SILENT_ERROR";
+            goto err;
+        }
     }
     iv_len = EVP_CIPHER_CTX_get_iv_length(ctx);
     if (!TEST_int_ge(iv_len, 0)) {
@@ -5961,125 +5680,76 @@ err:
 }
 
 typedef struct {
-    const unsigned char *iv1;
-    const unsigned char *iv2;
-    const unsigned char *expected1;
-    const unsigned char *expected2;
-    const unsigned char *tag1;
-    const unsigned char *tag2;
-    size_t ivlen1;
-    size_t ivlen2;
-    size_t expectedlen1;
-    size_t expectedlen2;
-} TEST_GCM_IV_REINIT_st;
+    const char *cipher;
+} EVP_FINAL_NO_TAG_TEST_st;
 
-static const TEST_GCM_IV_REINIT_st gcm_reinit_tests[] = {
-    { iGCMResetIV1, iGCMResetIV2, gcmResetCiphertext1, gcmResetCiphertext2,
-        gcmResetTag1, gcmResetTag2, sizeof(iGCMResetIV1), sizeof(iGCMResetIV2),
-        sizeof(gcmResetCiphertext1), sizeof(gcmResetCiphertext2) },
-    { iGCMResetIV2, iGCMResetIV1, gcmResetCiphertext2, gcmResetCiphertext1,
-        gcmResetTag2, gcmResetTag1, sizeof(iGCMResetIV2), sizeof(iGCMResetIV1),
-        sizeof(gcmResetCiphertext2), sizeof(gcmResetCiphertext1) }
+static const EVP_FINAL_NO_TAG_TEST_st evp_final_no_tag[] = {
+    { "chacha20-poly1305" },
+    { "aes-256-gcm" }
 };
 
-static int test_gcm_reinit(int idx)
+static int test_evp_final_no_tag(int idx)
 {
-    int outlen1, outlen2, outlen3;
-    int testresult = 0;
-    unsigned char outbuf[1024];
-    unsigned char tag[16];
-    const TEST_GCM_IV_REINIT_st *t = &gcm_reinit_tests[idx];
+    const EVP_FINAL_NO_TAG_TEST_st *t = &evp_final_no_tag[idx];
     EVP_CIPHER_CTX *ctx = NULL;
-    EVP_CIPHER *type = NULL;
-    size_t taglen = sizeof(tag);
-    char *errmsg = NULL;
+    EVP_CIPHER *cipher = NULL;
+    unsigned char tag[16];
+    unsigned char data[5] = { 1, 1, 1, 1, 1 };
+    uint32_t data_len = 5;
+    unsigned char ctext[1024], plaintext[1024];
+    int ctext_len = 0, len = 0, testresult = 0;
+    unsigned char key[] = {
+        0xc9, 0xee, 0xa3, 0x0c, 0x1c, 0x59, 0x0c, 0x8b, 0xd8, 0xbb, 0xa1, 0x1c,
+        0xbc, 0x3a, 0x56, 0xe7, 0xb7, 0xe1, 0x9f, 0xfd, 0x3b, 0x4a, 0xa3, 0xd5,
+        0xc4, 0xdc, 0x2e, 0x62, 0xe6, 0x75, 0x15, 0x5c
+    };
+    unsigned char iv[16] = {
+        0x03, 0x2d, 0x79, 0xef, 0xed, 0x2e, 0xad, 0x3e, 0x0b, 0xdc, 0x8f, 0x57,
+        0x0d, 0x0e, 0x0f, 0x10
+    };
 
-    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new())) {
-        errmsg = "CTX_ALLOC";
-        goto err;
+    if ((cipher = EVP_CIPHER_fetch(testctx, t->cipher, testpropq)) == NULL) {
+        TEST_info("cipher %s not supported, skipping", t->cipher);
+        goto ok;
     }
-    if (!TEST_ptr(type = EVP_CIPHER_fetch(testctx, "aes-256-gcm", testpropq))) {
-        errmsg = "CIPHER_FETCH";
+
+    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new()))
         goto err;
-    }
-    if (!TEST_true(EVP_CipherInit_ex(ctx, type, NULL, NULL, NULL, 1))) {
-        errmsg = "ENC_INIT";
+    if (!TEST_true(EVP_EncryptInit_ex(ctx, cipher, NULL, key, iv)))
         goto err;
-    }
-    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, t->ivlen1, NULL), 0)) {
-        errmsg = "SET_IVLEN1";
+    if (!TEST_true(EVP_EncryptUpdate(ctx, ctext, &len, data, data_len)))
         goto err;
-    }
-    if (!TEST_true(EVP_CipherInit_ex(ctx, NULL, NULL, kGCMResetKey, t->iv1, 1))) {
-        errmsg = "SET_IV1";
+    ctext_len = len;
+    if (!TEST_true(EVP_EncryptFinal_ex(ctx, ctext + len, &len)))
         goto err;
-    }
-    if (!TEST_true(EVP_CipherUpdate(ctx, NULL, &outlen3, gcmAAD, sizeof(gcmAAD)))) {
-        errmsg = "AAD1";
+
+    ctext_len += len;
+    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG, 16, tag),
+            0))
         goto err;
-    }
-    EVP_CIPHER_CTX_set_padding(ctx, 0);
-    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, gcmResetPlaintext,
-            sizeof(gcmResetPlaintext)))) {
-        errmsg = "CIPHER_UPDATE1";
+    EVP_CIPHER_CTX_free(ctx);
+
+    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new()))
         goto err;
-    }
-    if (!TEST_true(EVP_CipherFinal_ex(ctx, outbuf + outlen1, &outlen2))) {
-        errmsg = "CIPHER_FINAL1";
+    if (!TEST_true(EVP_DecryptInit_ex(ctx, cipher, NULL, key, iv)))
         goto err;
-    }
-    if (!TEST_mem_eq(t->expected1, t->expectedlen1, outbuf, outlen1 + outlen2)) {
-        errmsg = "WRONG_RESULT1";
+    if (!TEST_true(EVP_DecryptUpdate(ctx, plaintext, &len, ctext, ctext_len)))
         goto err;
-    }
-    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG, taglen, tag), 0)) {
-        errmsg = "GET_TAG1";
+    if (!TEST_mem_eq(plaintext, 5, data, 5))
         goto err;
-    }
-    if (!TEST_mem_eq(t->tag1, taglen, tag, taglen)) {
-        errmsg = "TAG_ERROR1";
+
+    /*
+     * The tag must be set before decrypting the data; here we expect failure
+     * for each of the defined ciphers.
+     */
+    if (!TEST_false(EVP_DecryptFinal_ex(ctx, ctext + len, &len)))
         goto err;
-    }
-    /* Now reinit */
-    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, t->ivlen2, NULL), 0)) {
-        errmsg = "SET_IVLEN2";
-        goto err;
-    }
-    if (!TEST_true(EVP_CipherInit_ex(ctx, NULL, NULL, NULL, t->iv2, -1))) {
-        errmsg = "SET_IV2";
-        goto err;
-    }
-    if (!TEST_true(EVP_CipherUpdate(ctx, NULL, &outlen3, gcmAAD, sizeof(gcmAAD)))) {
-        errmsg = "AAD2";
-        goto err;
-    }
-    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, gcmResetPlaintext,
-            sizeof(gcmResetPlaintext)))) {
-        errmsg = "CIPHER_UPDATE2";
-        goto err;
-    }
-    if (!TEST_true(EVP_CipherFinal_ex(ctx, outbuf + outlen1, &outlen2))) {
-        errmsg = "CIPHER_FINAL2";
-        goto err;
-    }
-    if (!TEST_mem_eq(t->expected2, t->expectedlen2, outbuf, outlen1 + outlen2)) {
-        errmsg = "WRONG_RESULT2";
-        goto err;
-    }
-    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG, taglen, tag), 0)) {
-        errmsg = "GET_TAG2";
-        goto err;
-    }
-    if (!TEST_mem_eq(t->tag2, taglen, tag, taglen)) {
-        errmsg = "TAG_ERROR2";
-        goto err;
-    }
+
+ok:
     testresult = 1;
 err:
-    if (errmsg != NULL)
-        TEST_info("evp_init_test %d: %s", idx, errmsg);
     EVP_CIPHER_CTX_free(ctx);
-    EVP_CIPHER_free(type);
+    EVP_CIPHER_free(cipher);
     return testresult;
 }
 
@@ -6130,6 +5800,137 @@ err:
     return testresult;
 }
 
+typedef struct {
+    const unsigned char *iv1;
+    const unsigned char *iv2;
+    const unsigned char *expected1;
+    const unsigned char *expected2;
+    const unsigned char *tag1;
+    const unsigned char *tag2;
+    size_t ivlen1;
+    size_t ivlen2;
+    size_t expectedlen1;
+    size_t expectedlen2;
+} TEST_GCM_IV_REINIT_st;
+
+static const TEST_GCM_IV_REINIT_st gcm_reinit_tests[] = {
+    { iGCMResetIV1, iGCMResetIV2, gcmResetCiphertext1, gcmResetCiphertext2,
+        gcmResetTag1, gcmResetTag2, sizeof(iGCMResetIV1), sizeof(iGCMResetIV2),
+        sizeof(gcmResetCiphertext1), sizeof(gcmResetCiphertext2) },
+    { iGCMResetIV2, iGCMResetIV1, gcmResetCiphertext2, gcmResetCiphertext1,
+        gcmResetTag2, gcmResetTag1, sizeof(iGCMResetIV2), sizeof(iGCMResetIV1),
+        sizeof(gcmResetCiphertext2), sizeof(gcmResetCiphertext1) }
+};
+
+static int test_gcm_reinit(int idx)
+{
+    int outlen1, outlen2, outlen3;
+    int testresult = 0;
+    unsigned char outbuf[1024];
+    unsigned char tag[16];
+    const TEST_GCM_IV_REINIT_st *t = &gcm_reinit_tests[idx];
+    EVP_CIPHER_CTX *ctx = NULL;
+    EVP_CIPHER *type = NULL;
+    size_t taglen = sizeof(tag);
+    char *errmsg = NULL;
+
+    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new())) {
+        errmsg = "CTX_ALLOC";
+        goto err;
+    }
+    if (!TEST_ptr(type = EVP_CIPHER_fetch(testctx, "aes-256-gcm", testpropq))) {
+        errmsg = "CIPHER_FETCH";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherInit_ex(ctx, type, NULL, NULL, NULL, 1))) {
+        errmsg = "ENC_INIT";
+        goto err;
+    }
+    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN,
+                         (int)t->ivlen1, NULL),
+            0)) {
+        errmsg = "SET_IVLEN1";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherInit_ex(ctx, NULL, NULL, kGCMResetKey, t->iv1, 1))) {
+        errmsg = "SET_IV1";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherUpdate(ctx, NULL, &outlen3, gcmAAD, sizeof(gcmAAD)))) {
+        errmsg = "AAD1";
+        goto err;
+    }
+    EVP_CIPHER_CTX_set_padding(ctx, 0);
+    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, gcmResetPlaintext,
+            sizeof(gcmResetPlaintext)))) {
+        errmsg = "CIPHER_UPDATE1";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherFinal_ex(ctx, outbuf + outlen1, &outlen2))) {
+        errmsg = "CIPHER_FINAL1";
+        goto err;
+    }
+    if (!TEST_mem_eq(t->expected1, t->expectedlen1, outbuf, outlen1 + outlen2)) {
+        errmsg = "WRONG_RESULT1";
+        goto err;
+    }
+    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG,
+                         (int)taglen, tag),
+            0)) {
+        errmsg = "GET_TAG1";
+        goto err;
+    }
+    if (!TEST_mem_eq(t->tag1, taglen, tag, taglen)) {
+        errmsg = "TAG_ERROR1";
+        goto err;
+    }
+    /* Now reinit */
+    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN,
+                         (int)t->ivlen2, NULL),
+            0)) {
+        errmsg = "SET_IVLEN2";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherInit_ex(ctx, NULL, NULL, NULL, t->iv2, -1))) {
+        errmsg = "SET_IV2";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherUpdate(ctx, NULL, &outlen3, gcmAAD, sizeof(gcmAAD)))) {
+        errmsg = "AAD2";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherUpdate(ctx, outbuf, &outlen1, gcmResetPlaintext,
+            sizeof(gcmResetPlaintext)))) {
+        errmsg = "CIPHER_UPDATE2";
+        goto err;
+    }
+    if (!TEST_true(EVP_CipherFinal_ex(ctx, outbuf + outlen1, &outlen2))) {
+        errmsg = "CIPHER_FINAL2";
+        goto err;
+    }
+    if (!TEST_mem_eq(t->expected2, t->expectedlen2, outbuf, outlen1 + outlen2)) {
+        errmsg = "WRONG_RESULT2";
+        goto err;
+    }
+    if (!TEST_int_gt(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_AEAD_GET_TAG,
+                         (int)taglen, tag),
+            0)) {
+        errmsg = "GET_TAG2";
+        goto err;
+    }
+    if (!TEST_mem_eq(t->tag2, taglen, tag, taglen)) {
+        errmsg = "TAG_ERROR2";
+        goto err;
+    }
+    testresult = 1;
+err:
+    if (errmsg != NULL)
+        TEST_info("evp_init_test %d: %s", idx, errmsg);
+    EVP_CIPHER_CTX_free(ctx);
+    EVP_CIPHER_free(type);
+    return testresult;
+}
+
 static const char *ivlen_change_ciphers[] = {
     "AES-256-GCM",
 #ifndef OPENSSL_NO_OCB
@@ -6174,6 +5975,59 @@ static int test_ivlen_change(int idx)
 
     ERR_set_mark();
     if (!TEST_false(EVP_CipherUpdate(ctx, outbuf, &outlen, gcmDefaultPlaintext,
+            sizeof(gcmDefaultPlaintext)))) {
+        ERR_clear_last_mark();
+        goto err;
+    }
+    ERR_pop_to_mark();
+
+    res = 1;
+err:
+    EVP_CIPHER_CTX_free(ctx);
+    EVP_CIPHER_free(ciph);
+    return res;
+}
+
+static const char *iv_state_ciphers[] = {
+    "AES-256-GCM",
+#ifndef OPENSSL_NO_OCB
+    "AES-256-OCB",
+#endif
+#if !defined(OPENSSL_NO_CHACHA) && !defined(OPENSSL_NO_POLY1305)
+    "ChaCha20-Poly1305",
+#endif
+};
+
+/* Negative test for IV_STATE_FINISHED (avoid IV reuse) */
+static int test_iv_reuse(int idx)
+{
+    int outlen;
+    int res = 0;
+    unsigned char outbuf[64];
+    EVP_CIPHER_CTX *ctx = NULL;
+    EVP_CIPHER *ciph = NULL;
+
+    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new()))
+        goto err;
+
+    if (!TEST_ptr(ciph = EVP_CIPHER_fetch(testctx, iv_state_ciphers[idx],
+                      testpropq)))
+        goto err;
+
+    /* Use the cipher: Init, Update, Final. */
+    if (!TEST_true(EVP_EncryptInit_ex2(ctx, ciph, kGCMDefaultKey,
+            iGCMDefaultIV, NULL)))
+        goto err;
+    if (!TEST_true(EVP_EncryptUpdate(ctx, outbuf, &outlen, gcmDefaultPlaintext,
+            sizeof(gcmDefaultPlaintext))))
+        goto err;
+    if (!TEST_true(EVP_EncryptFinal_ex(ctx, outbuf, &outlen)))
+        goto err;
+
+    /* Without IV change, EncryptUpdate must be rejected */
+    ERR_set_mark();
+    if (!TEST_false(EVP_EncryptUpdate(ctx, outbuf, &outlen,
+            gcmDefaultPlaintext,
             sizeof(gcmDefaultPlaintext)))) {
         ERR_clear_last_mark();
         goto err;
@@ -6258,710 +6112,6 @@ err:
     return res;
 }
 
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-static EVP_PKEY_METHOD *custom_pmeth = NULL;
-static const EVP_PKEY_METHOD *orig_pmeth = NULL;
-
-#define EVP_PKEY_CTRL_MY_COMMAND 9999
-
-static int custom_pmeth_init(EVP_PKEY_CTX *ctx)
-{
-    int (*pinit)(EVP_PKEY_CTX *ctx);
-
-    EVP_PKEY_meth_get_init(orig_pmeth, &pinit);
-    return pinit(ctx);
-}
-
-static void custom_pmeth_cleanup(EVP_PKEY_CTX *ctx)
-{
-    void (*pcleanup)(EVP_PKEY_CTX *ctx);
-
-    EVP_PKEY_meth_get_cleanup(orig_pmeth, &pcleanup);
-    pcleanup(ctx);
-}
-
-static int custom_pmeth_sign(EVP_PKEY_CTX *ctx, unsigned char *out,
-    size_t *outlen, const unsigned char *in,
-    size_t inlen)
-{
-    int (*psign)(EVP_PKEY_CTX *ctx, unsigned char *sig, size_t *siglen,
-        const unsigned char *tbs, size_t tbslen);
-
-    EVP_PKEY_meth_get_sign(orig_pmeth, NULL, &psign);
-    return psign(ctx, out, outlen, in, inlen);
-}
-
-static int custom_pmeth_digestsign(EVP_MD_CTX *ctx, unsigned char *sig,
-    size_t *siglen, const unsigned char *tbs,
-    size_t tbslen)
-{
-    int (*pdigestsign)(EVP_MD_CTX *ctx, unsigned char *sig, size_t *siglen,
-        const unsigned char *tbs, size_t tbslen);
-
-    EVP_PKEY_meth_get_digestsign(orig_pmeth, &pdigestsign);
-    return pdigestsign(ctx, sig, siglen, tbs, tbslen);
-}
-
-static int custom_pmeth_derive(EVP_PKEY_CTX *ctx, unsigned char *key,
-    size_t *keylen)
-{
-    int (*pderive)(EVP_PKEY_CTX *ctx, unsigned char *key, size_t *keylen);
-
-    EVP_PKEY_meth_get_derive(orig_pmeth, NULL, &pderive);
-    return pderive(ctx, key, keylen);
-}
-
-static int custom_pmeth_copy(EVP_PKEY_CTX *dst, const EVP_PKEY_CTX *src)
-{
-    int (*pcopy)(EVP_PKEY_CTX *dst, const EVP_PKEY_CTX *src);
-
-    EVP_PKEY_meth_get_copy(orig_pmeth, &pcopy);
-    return pcopy(dst, src);
-}
-
-static int ctrl_called;
-
-static int custom_pmeth_ctrl(EVP_PKEY_CTX *ctx, int type, int p1, void *p2)
-{
-    int (*pctrl)(EVP_PKEY_CTX *ctx, int type, int p1, void *p2);
-
-    EVP_PKEY_meth_get_ctrl(orig_pmeth, &pctrl, NULL);
-
-    if (type == EVP_PKEY_CTRL_MY_COMMAND) {
-        ctrl_called = 1;
-        return 1;
-    }
-
-    return pctrl(ctx, type, p1, p2);
-}
-
-static int test_custom_pmeth(int idx)
-{
-    EVP_PKEY_CTX *pctx = NULL;
-    EVP_MD_CTX *ctx = NULL;
-    EVP_PKEY *pkey = NULL;
-    int id, orig_id, orig_flags;
-    int testresult = 0;
-    size_t reslen;
-    unsigned char *res = NULL;
-    unsigned char msg[] = { 'H', 'e', 'l', 'l', 'o' };
-    const EVP_MD *md = EVP_sha256();
-    int doderive = 0;
-
-    ctrl_called = 0;
-
-    /* We call deprecated APIs so this test doesn't support a custom libctx */
-    if (testctx != NULL)
-        return 1;
-
-    switch (idx) {
-    case 0:
-    case 6:
-        id = EVP_PKEY_RSA;
-        pkey = load_example_rsa_key();
-        break;
-    case 1:
-    case 7:
-#ifndef OPENSSL_NO_DSA
-        id = EVP_PKEY_DSA;
-        pkey = load_example_dsa_key();
-        break;
-#else
-        return 1;
-#endif
-    case 2:
-    case 8:
-#ifndef OPENSSL_NO_EC
-        id = EVP_PKEY_EC;
-        pkey = load_example_ec_key();
-        break;
-#else
-        return 1;
-#endif
-    case 3:
-    case 9:
-#ifndef OPENSSL_NO_ECX
-        id = EVP_PKEY_ED25519;
-        md = NULL;
-        pkey = load_example_ed25519_key();
-        break;
-#else
-        return 1;
-#endif
-    case 4:
-    case 10:
-#ifndef OPENSSL_NO_DH
-        id = EVP_PKEY_DH;
-        doderive = 1;
-        pkey = load_example_dh_key();
-        break;
-#else
-        return 1;
-#endif
-    case 5:
-    case 11:
-#ifndef OPENSSL_NO_ECX
-        id = EVP_PKEY_X25519;
-        doderive = 1;
-        pkey = load_example_x25519_key();
-        break;
-#else
-        return 1;
-#endif
-    default:
-        TEST_error("Should not happen");
-        goto err;
-    }
-
-    if (!TEST_ptr(pkey))
-        goto err;
-
-    if (idx < 6) {
-        if (!TEST_true(evp_pkey_is_provided(pkey)))
-            goto err;
-    } else {
-        EVP_PKEY *tmp = pkey;
-
-        /* Convert to a legacy key */
-        pkey = EVP_PKEY_new();
-        if (!TEST_ptr(pkey)) {
-            pkey = tmp;
-            goto err;
-        }
-        if (!TEST_true(evp_pkey_copy_downgraded(&pkey, tmp))) {
-            EVP_PKEY_free(tmp);
-            goto err;
-        }
-        EVP_PKEY_free(tmp);
-        if (!TEST_true(evp_pkey_is_legacy(pkey)))
-            goto err;
-    }
-
-    if (!TEST_ptr(orig_pmeth = EVP_PKEY_meth_find(id))
-        || !TEST_ptr(pkey))
-        goto err;
-
-    EVP_PKEY_meth_get0_info(&orig_id, &orig_flags, orig_pmeth);
-    if (!TEST_int_eq(orig_id, id)
-        || !TEST_ptr(custom_pmeth = EVP_PKEY_meth_new(id, orig_flags)))
-        goto err;
-
-    if (id == EVP_PKEY_ED25519) {
-        EVP_PKEY_meth_set_digestsign(custom_pmeth, custom_pmeth_digestsign);
-    }
-    if (id == EVP_PKEY_DH || id == EVP_PKEY_X25519) {
-        EVP_PKEY_meth_set_derive(custom_pmeth, NULL, custom_pmeth_derive);
-    } else {
-        EVP_PKEY_meth_set_sign(custom_pmeth, NULL, custom_pmeth_sign);
-    }
-    if (id != EVP_PKEY_ED25519 && id != EVP_PKEY_X25519) {
-        EVP_PKEY_meth_set_init(custom_pmeth, custom_pmeth_init);
-        EVP_PKEY_meth_set_cleanup(custom_pmeth, custom_pmeth_cleanup);
-        EVP_PKEY_meth_set_copy(custom_pmeth, custom_pmeth_copy);
-    }
-    EVP_PKEY_meth_set_ctrl(custom_pmeth, custom_pmeth_ctrl, NULL);
-    if (!TEST_true(EVP_PKEY_meth_add0(custom_pmeth)))
-        goto err;
-
-    if (doderive) {
-        pctx = EVP_PKEY_CTX_new(pkey, NULL);
-        if (!TEST_ptr(pctx)
-            || !TEST_int_eq(EVP_PKEY_derive_init(pctx), 1)
-            || !TEST_int_ge(EVP_PKEY_CTX_ctrl(pctx, -1, -1,
-                                EVP_PKEY_CTRL_MY_COMMAND, 0, NULL),
-                1)
-            || !TEST_int_eq(ctrl_called, 1)
-            || !TEST_int_ge(EVP_PKEY_derive_set_peer(pctx, pkey), 1)
-            || !TEST_int_ge(EVP_PKEY_derive(pctx, NULL, &reslen), 1)
-            || !TEST_ptr(res = OPENSSL_malloc(reslen))
-            || !TEST_int_ge(EVP_PKEY_derive(pctx, res, &reslen), 1))
-            goto err;
-    } else {
-        ctx = EVP_MD_CTX_new();
-        reslen = EVP_PKEY_size(pkey);
-        res = OPENSSL_malloc(reslen);
-        if (!TEST_ptr(ctx)
-            || !TEST_ptr(res)
-            || !TEST_true(EVP_DigestSignInit(ctx, &pctx, md, NULL, pkey))
-            || !TEST_int_ge(EVP_PKEY_CTX_ctrl(pctx, -1, -1,
-                                EVP_PKEY_CTRL_MY_COMMAND, 0, NULL),
-                1)
-            || !TEST_int_eq(ctrl_called, 1))
-            goto err;
-
-        if (id == EVP_PKEY_ED25519) {
-            if (!TEST_true(EVP_DigestSign(ctx, res, &reslen, msg, sizeof(msg))))
-                goto err;
-        } else {
-            if (!TEST_true(EVP_DigestUpdate(ctx, msg, sizeof(msg)))
-                || !TEST_true(EVP_DigestSignFinal(ctx, res, &reslen)))
-                goto err;
-        }
-    }
-
-    testresult = 1;
-err:
-    OPENSSL_free(res);
-    EVP_MD_CTX_free(ctx);
-    if (doderive)
-        EVP_PKEY_CTX_free(pctx);
-    EVP_PKEY_free(pkey);
-    EVP_PKEY_meth_remove(custom_pmeth);
-    EVP_PKEY_meth_free(custom_pmeth);
-    custom_pmeth = NULL;
-    return testresult;
-}
-
-static int test_evp_md_cipher_meth(void)
-{
-    EVP_MD *md = EVP_MD_meth_dup(EVP_sha256());
-    EVP_CIPHER *ciph = EVP_CIPHER_meth_dup(EVP_aes_128_cbc());
-    int testresult = 0;
-
-    if (!TEST_ptr(md) || !TEST_ptr(ciph))
-        goto err;
-
-    testresult = 1;
-
-err:
-    EVP_MD_meth_free(md);
-    EVP_CIPHER_meth_free(ciph);
-
-    return testresult;
-}
-
-typedef struct {
-    int data;
-} custom_dgst_ctx;
-
-static int custom_md_init_called = 0;
-static int custom_md_cleanup_called = 0;
-
-static int custom_md_init(EVP_MD_CTX *ctx)
-{
-    custom_dgst_ctx *p = EVP_MD_CTX_md_data(ctx);
-
-    if (p == NULL)
-        return 0;
-
-    custom_md_init_called++;
-    return 1;
-}
-
-static int custom_md_cleanup(EVP_MD_CTX *ctx)
-{
-    custom_dgst_ctx *p = EVP_MD_CTX_md_data(ctx);
-
-    if (p == NULL)
-        /* Nothing to do */
-        return 1;
-
-    custom_md_cleanup_called++;
-    return 1;
-}
-
-static int test_custom_md_meth(void)
-{
-    ASN1_OBJECT *o = NULL;
-    EVP_MD_CTX *mdctx = NULL;
-    EVP_MD *tmp = NULL;
-    char mess[] = "Test Message\n";
-    unsigned char md_value[EVP_MAX_MD_SIZE];
-    unsigned int md_len;
-    int testresult = 0;
-    int nid;
-
-    /*
-     * We are testing deprecated functions. We don't support a non-default
-     * library context in this test.
-     */
-    if (testctx != NULL)
-        return TEST_skip("Non-default libctx");
-
-    custom_md_init_called = custom_md_cleanup_called = 0;
-
-    nid = OBJ_create("1.3.6.1.4.1.16604.998866.1", "custom-md", "custom-md");
-    if (!TEST_int_ne(nid, NID_undef))
-        goto err;
-    tmp = EVP_MD_meth_new(nid, NID_undef);
-    if (!TEST_ptr(tmp))
-        goto err;
-
-    if (!TEST_true(EVP_MD_meth_set_init(tmp, custom_md_init))
-        || !TEST_true(EVP_MD_meth_set_cleanup(tmp, custom_md_cleanup))
-        || !TEST_true(EVP_MD_meth_set_app_datasize(tmp,
-            sizeof(custom_dgst_ctx))))
-        goto err;
-
-    mdctx = EVP_MD_CTX_new();
-    if (!TEST_ptr(mdctx)
-        /*
-         * Initing our custom md and then initing another md should
-         * result in the init and cleanup functions of the custom md
-         * being called.
-         */
-        || !TEST_true(EVP_DigestInit_ex(mdctx, tmp, NULL))
-        || !TEST_true(EVP_DigestInit_ex(mdctx, EVP_sha256(), NULL))
-        || !TEST_true(EVP_DigestUpdate(mdctx, mess, strlen(mess)))
-        || !TEST_true(EVP_DigestFinal_ex(mdctx, md_value, &md_len))
-        || !TEST_int_eq(custom_md_init_called, 1)
-        || !TEST_int_eq(custom_md_cleanup_called, 1))
-        goto err;
-
-    if (!TEST_int_eq(OBJ_create("1.3.6.1.4.1.16604.998866.1",
-                         "custom-md", "custom-md"),
-            NID_undef)
-        || !TEST_int_eq(ERR_GET_LIB(ERR_peek_error()), ERR_LIB_OBJ)
-        || !TEST_int_eq(ERR_GET_REASON(ERR_get_error()), OBJ_R_OID_EXISTS))
-        goto err;
-
-    o = ASN1_OBJECT_create(nid, (unsigned char *)"\53\6\1\4\1\201\201\134\274\373\122\1", 12,
-        "custom-md", "custom-md");
-    if (!TEST_int_eq(OBJ_add_object(o), nid))
-        goto err;
-
-    testresult = 1;
-err:
-    ASN1_OBJECT_free(o);
-    EVP_MD_CTX_free(mdctx);
-    EVP_MD_meth_free(tmp);
-    return testresult;
-}
-
-typedef struct {
-    int data;
-} custom_ciph_ctx;
-
-static int custom_ciph_init_called = 0;
-static int custom_ciph_cleanup_called = 0;
-
-static int custom_ciph_init(EVP_CIPHER_CTX *ctx, const unsigned char *key,
-    const unsigned char *iv, int enc)
-{
-    custom_ciph_ctx *p = EVP_CIPHER_CTX_get_cipher_data(ctx);
-
-    if (p == NULL)
-        return 0;
-
-    custom_ciph_init_called++;
-    return 1;
-}
-
-static int custom_ciph_cleanup(EVP_CIPHER_CTX *ctx)
-{
-    custom_ciph_ctx *p = EVP_CIPHER_CTX_get_cipher_data(ctx);
-
-    if (p == NULL)
-        /* Nothing to do */
-        return 1;
-
-    custom_ciph_cleanup_called++;
-    return 1;
-}
-
-static int test_custom_ciph_meth(void)
-{
-    EVP_CIPHER_CTX *ciphctx = NULL;
-    EVP_CIPHER *tmp = NULL;
-    int testresult = 0;
-    int nid;
-
-    /*
-     * We are testing deprecated functions. We don't support a non-default
-     * library context in this test.
-     */
-    if (testctx != NULL)
-        return TEST_skip("Non-default libctx");
-
-    custom_ciph_init_called = custom_ciph_cleanup_called = 0;
-
-    nid = OBJ_create("1.3.6.1.4.1.16604.998866.2", "custom-ciph", "custom-ciph");
-    if (!TEST_int_ne(nid, NID_undef))
-        goto err;
-    tmp = EVP_CIPHER_meth_new(nid, 16, 16);
-    if (!TEST_ptr(tmp))
-        goto err;
-
-    if (!TEST_true(EVP_CIPHER_meth_set_init(tmp, custom_ciph_init))
-        || !TEST_true(EVP_CIPHER_meth_set_flags(tmp, EVP_CIPH_ALWAYS_CALL_INIT))
-        || !TEST_true(EVP_CIPHER_meth_set_cleanup(tmp, custom_ciph_cleanup))
-        || !TEST_true(EVP_CIPHER_meth_set_impl_ctx_size(tmp,
-            sizeof(custom_ciph_ctx))))
-        goto err;
-
-    ciphctx = EVP_CIPHER_CTX_new();
-    if (!TEST_ptr(ciphctx)
-        /*
-         * Initing our custom cipher and then initing another cipher
-         * should result in the init and cleanup functions of the custom
-         * cipher being called.
-         */
-        || !TEST_true(EVP_CipherInit_ex(ciphctx, tmp, NULL, NULL, NULL, 1))
-        || !TEST_true(EVP_CipherInit_ex(ciphctx, EVP_aes_128_cbc(), NULL,
-            NULL, NULL, 1))
-        || !TEST_int_eq(custom_ciph_init_called, 1)
-        || !TEST_int_eq(custom_ciph_cleanup_called, 1))
-        goto err;
-
-    testresult = 1;
-err:
-    EVP_CIPHER_CTX_free(ciphctx);
-    EVP_CIPHER_meth_free(tmp);
-    return testresult;
-}
-
-static int test_rsasve_kem_with_invalid_pub_key(void)
-{
-    RSA *rsa = NULL;
-    EVP_PKEY *pkey = NULL;
-    EVP_PKEY_CTX *ctx = NULL;
-    unsigned char *ct = NULL;
-    unsigned char *secret = NULL;
-    size_t ctlen = 0, secretlen = 0;
-    int testresult = 0;
-
-    if (nullprov != NULL) {
-        testresult = TEST_skip("Test does not support a non-default library context");
-        goto err;
-    }
-
-    if (!TEST_ptr(pkey = make_bad_rsa_pubkey()))
-        goto err;
-
-    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, pkey, NULL))
-        || !TEST_int_eq(EVP_PKEY_encapsulate_init(ctx, NULL), 1)
-        || !TEST_int_eq(EVP_PKEY_CTX_set_kem_op(ctx, "RSASVE"), 1)
-        || !TEST_int_eq(EVP_PKEY_encapsulate(ctx, NULL, &ctlen, NULL, &secretlen), 1)
-        || !TEST_ptr(ct = OPENSSL_malloc(ctlen))
-        || !TEST_ptr(secret = OPENSSL_malloc(secretlen)))
-        goto err;
-
-    if (!TEST_int_eq(EVP_PKEY_encapsulate(ctx, ct, &ctlen, secret, &secretlen), 0))
-        goto err;
-
-    testresult = 1;
-
-err:
-    OPENSSL_free(secret);
-    OPENSSL_free(ct);
-    EVP_PKEY_CTX_free(ctx);
-    RSA_free(rsa);
-    EVP_PKEY_free(pkey);
-    return testresult;
-}
-
-#ifndef OPENSSL_NO_DYNAMIC_ENGINE
-/* Test we can create a signature keys with an associated ENGINE */
-static int test_signatures_with_engine(int tst)
-{
-    ENGINE *e;
-    const char *engine_id = "dasync";
-    EVP_PKEY *pkey = NULL;
-    const unsigned char badcmackey[] = { 0x00, 0x01 };
-    const unsigned char cmackey[] = {
-        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
-        0x0c, 0x0d, 0x0e, 0x0f
-    };
-    const unsigned char ed25519key[] = {
-        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
-        0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
-        0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
-    };
-    const unsigned char msg[] = { 0x00, 0x01, 0x02, 0x03 };
-    int testresult = 0;
-    EVP_MD_CTX *ctx = NULL;
-    unsigned char *mac = NULL;
-    size_t maclen = 0;
-    int ret;
-
-#ifdef OPENSSL_NO_CMAC
-    /* Skip CMAC tests in a no-cmac build */
-    if (tst <= 1)
-        return 1;
-#endif
-#ifdef OPENSSL_NO_ECX
-    /* Skip ECX tests in a no-ecx build */
-    if (tst == 2)
-        return 1;
-#endif
-
-    if (!TEST_ptr(e = ENGINE_by_id(engine_id)))
-        return 0;
-
-    if (!TEST_true(ENGINE_init(e))) {
-        ENGINE_free(e);
-        return 0;
-    }
-
-    switch (tst) {
-    case 0:
-        pkey = EVP_PKEY_new_CMAC_key(e, cmackey, sizeof(cmackey),
-            EVP_aes_128_cbc());
-        break;
-    case 1:
-        pkey = EVP_PKEY_new_CMAC_key(e, badcmackey, sizeof(badcmackey),
-            EVP_aes_128_cbc());
-        break;
-    case 2:
-        pkey = EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, e, ed25519key,
-            sizeof(ed25519key));
-        break;
-    default:
-        TEST_error("Invalid test case");
-        goto err;
-    }
-    if (!TEST_ptr(pkey))
-        goto err;
-
-    if (!TEST_ptr(ctx = EVP_MD_CTX_new()))
-        goto err;
-
-    ret = EVP_DigestSignInit(ctx, NULL, tst == 2 ? NULL : EVP_sha256(), NULL,
-        pkey);
-    if (tst == 0) {
-        if (!TEST_true(ret))
-            goto err;
-
-        if (!TEST_true(EVP_DigestSignUpdate(ctx, msg, sizeof(msg)))
-            || !TEST_true(EVP_DigestSignFinal(ctx, NULL, &maclen)))
-            goto err;
-
-        if (!TEST_ptr(mac = OPENSSL_malloc(maclen)))
-            goto err;
-
-        if (!TEST_true(EVP_DigestSignFinal(ctx, mac, &maclen)))
-            goto err;
-    } else {
-        /* We used a bad key. We expect a failure here */
-        if (!TEST_false(ret))
-            goto err;
-    }
-
-    testresult = 1;
-err:
-    EVP_MD_CTX_free(ctx);
-    OPENSSL_free(mac);
-    EVP_PKEY_free(pkey);
-    ENGINE_finish(e);
-    ENGINE_free(e);
-
-    return testresult;
-}
-
-static int test_cipher_with_engine(void)
-{
-    ENGINE *e;
-    const char *engine_id = "dasync";
-    const unsigned char keyiv[] = {
-        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
-        0x0c, 0x0d, 0x0e, 0x0f
-    };
-    const unsigned char msg[] = { 0x00, 0x01, 0x02, 0x03 };
-    int testresult = 0;
-    EVP_CIPHER_CTX *ctx = NULL, *ctx2 = NULL;
-    unsigned char buf[AES_BLOCK_SIZE];
-    int len = 0;
-
-    if (!TEST_ptr(e = ENGINE_by_id(engine_id)))
-        return 0;
-
-    if (!TEST_true(ENGINE_init(e))) {
-        ENGINE_free(e);
-        return 0;
-    }
-
-    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new())
-        || !TEST_ptr(ctx2 = EVP_CIPHER_CTX_new()))
-        goto err;
-
-    if (!TEST_true(EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), e, keyiv, keyiv)))
-        goto err;
-
-    /* Copy the ctx, and complete the operation with the new ctx */
-    if (!TEST_true(EVP_CIPHER_CTX_copy(ctx2, ctx)))
-        goto err;
-
-    if (!TEST_true(EVP_EncryptUpdate(ctx2, buf, &len, msg, sizeof(msg)))
-        || !TEST_true(EVP_EncryptFinal_ex(ctx2, buf + len, &len)))
-        goto err;
-
-    testresult = 1;
-err:
-    EVP_CIPHER_CTX_free(ctx);
-    EVP_CIPHER_CTX_free(ctx2);
-    ENGINE_finish(e);
-    ENGINE_free(e);
-
-    return testresult;
-}
-#endif /* OPENSSL_NO_DYNAMIC_ENGINE */
-#endif /* OPENSSL_NO_DEPRECATED_3_0 */
-
-#if !defined(OPENSSL_NO_MULTIBLOCK)
-static int test_aes_cbc_hmac_sha_reject_multiblock_params(const OSSL_PARAM *params)
-{
-    static const unsigned char key[16] = { 0 };
-    static const unsigned char iv[16] = { 0 };
-    EVP_CIPHER *cipher = NULL;
-    EVP_CIPHER_CTX *ctx = NULL;
-    int ret = 0;
-
-    cipher = EVP_CIPHER_fetch(testctx, "AES-128-CBC-HMAC-SHA256",
-        "provider=default");
-    if (cipher == NULL) {
-        ERR_clear_error();
-        return TEST_skip("AES-CBC-HMAC-SHA multiblock cipher is not available");
-    }
-    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new())
-        || !TEST_true(EVP_EncryptInit_ex2(ctx, cipher, key, iv, NULL))
-        || !TEST_false(EVP_CIPHER_CTX_set_params(ctx, params)))
-        goto end;
-
-    ERR_clear_error();
-    ret = 1;
-end:
-    EVP_CIPHER_CTX_free(ctx);
-    EVP_CIPHER_free(cipher);
-    return ret;
-}
-
-static int test_aes_cbc_hmac_sha_short_multiblock_aad(void)
-{
-    unsigned char aad[EVP_AEAD_TLS1_AAD_LEN - 1] = { 0 };
-    unsigned int interleave = 4;
-    OSSL_PARAM params[3], *p = params;
-
-    *p++ = OSSL_PARAM_construct_octet_string(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_AAD,
-        aad, sizeof(aad));
-    *p++ = OSSL_PARAM_construct_uint(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_INTERLEAVE,
-        &interleave);
-    *p = OSSL_PARAM_construct_end();
-
-    return test_aes_cbc_hmac_sha_reject_multiblock_params(params);
-}
-
-static int test_aes_cbc_hmac_sha_large_multiblock_aad(void)
-{
-    static const unsigned int oversized_len = SSL3_RT_MAX_PLAIN_LENGTH + 1;
-    unsigned char aad[EVP_AEAD_TLS1_AAD_LEN] = { 0 };
-    unsigned int interleave = 4;
-    OSSL_PARAM params[3], *p = params;
-
-    *p++ = OSSL_PARAM_construct_octet_string(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_AAD,
-        aad, sizeof(aad));
-    *p++ = OSSL_PARAM_construct_uint(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_INTERLEAVE,
-        &interleave);
-    *p = OSSL_PARAM_construct_end();
-
-    aad[9] = (unsigned char)(TLS1_2_VERSION >> 8);
-    aad[10] = (unsigned char)TLS1_2_VERSION;
-    aad[11] = (unsigned char)(oversized_len >> 8);
-    aad[12] = (unsigned char)oversized_len;
-
-    return test_aes_cbc_hmac_sha_reject_multiblock_params(params);
-}
-#endif
-
 #ifndef OPENSSL_NO_ECX
 static int ecxnids[] = {
     NID_X25519,
@@ -7006,6 +6156,71 @@ const OPTIONS *test_get_options(void)
     };
     return options;
 }
+
+#if !defined(OPENSSL_NO_MULTIBLOCK)
+static int test_aes_cbc_hmac_sha_reject_multiblock_params(const OSSL_PARAM *params)
+{
+    static const unsigned char key[16] = { 0 };
+    static const unsigned char iv[16] = { 0 };
+    EVP_CIPHER *cipher = NULL;
+    EVP_CIPHER_CTX *ctx = NULL;
+    int ret = 0;
+
+    cipher = EVP_CIPHER_fetch(testctx, "AES-128-CBC-HMAC-SHA256",
+        "provider=default");
+    if (cipher == NULL) {
+        ERR_clear_error();
+        return TEST_skip("AES-CBC-HMAC-SHA multiblock cipher is not available");
+    }
+    if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new())
+        || !TEST_true(EVP_EncryptInit_ex2(ctx, cipher, key, iv, NULL))
+        || !TEST_false(EVP_CIPHER_CTX_set_params(ctx, params)))
+        goto end;
+
+    ERR_clear_error();
+    ret = 1;
+end:
+    EVP_CIPHER_CTX_free(ctx);
+    EVP_CIPHER_free(cipher);
+    return ret;
+}
+
+static int test_aes_cbc_hmac_sha_short_multiblock_aad(void)
+{
+    unsigned char aad[EVP_AEAD_TLS1_AAD_LEN - 1] = { 0 };
+    unsigned int interleave = 4;
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_octet_string(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_AAD, aad,
+            sizeof(aad)),
+        OSSL_PARAM_uint(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_INTERLEAVE,
+            &interleave),
+        OSSL_PARAM_END
+    };
+
+    return test_aes_cbc_hmac_sha_reject_multiblock_params(params);
+}
+
+static int test_aes_cbc_hmac_sha_large_multiblock_aad(void)
+{
+    static const unsigned int oversized_len = SSL3_RT_MAX_PLAIN_LENGTH + 1;
+    unsigned char aad[EVP_AEAD_TLS1_AAD_LEN] = { 0 };
+    unsigned int interleave = 4;
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_octet_string(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_AAD, aad,
+            sizeof(aad)),
+        OSSL_PARAM_uint(OSSL_CIPHER_PARAM_TLS1_MULTIBLOCK_INTERLEAVE,
+            &interleave),
+        OSSL_PARAM_END
+    };
+
+    aad[9] = (unsigned char)(TLS1_2_VERSION >> 8);
+    aad[10] = (unsigned char)TLS1_2_VERSION;
+    aad[11] = (unsigned char)(oversized_len >> 8);
+    aad[12] = (unsigned char)oversized_len;
+
+    return test_aes_cbc_hmac_sha_reject_multiblock_params(params);
+}
+#endif
 
 #ifndef OPENSSL_NO_ECX
 /* Test that trying to sign with a public key errors out gracefully */
@@ -7134,6 +6349,52 @@ end:
     return testresult;
 }
 
+#ifndef OPENSSL_NO_EC
+/*
+ * Test that EVP_PKEY_sign_init_ex2() with a mismatched key/signature algorithm
+ * (e.g. RSA key with ECDSA signature) correctly fails.
+ */
+static int test_EVP_PKEY_sign_init_mismatched_key_alg(void)
+{
+    EVP_PKEY *rsa_key = NULL;
+    EVP_PKEY_CTX *ctx = NULL;
+    EVP_PKEY_CTX *pkey_ctx = NULL;
+    EVP_SIGNATURE *ecdsa_sig = NULL;
+    int testresult = 0;
+
+    /* Generate an RSA key */
+    if (!TEST_ptr(pkey_ctx = EVP_PKEY_CTX_new_from_name(testctx, "RSA", NULL))
+        || !TEST_int_gt(EVP_PKEY_keygen_init(pkey_ctx), 0)
+        || !TEST_int_gt(EVP_PKEY_CTX_set_rsa_keygen_bits(pkey_ctx, 2048), 0)
+        || !TEST_int_gt(EVP_PKEY_keygen(pkey_ctx, &rsa_key), 0))
+        goto end;
+
+    EVP_PKEY_CTX_free(pkey_ctx);
+    pkey_ctx = NULL;
+
+    /* Fetch ECDSA signature algorithm - incompatible with RSA key */
+    if (!TEST_ptr(ecdsa_sig = EVP_SIGNATURE_fetch(testctx, "ECDSA", NULL)))
+        goto end;
+
+    /* Try to init sign with mismatched key/algorithm - this should fail */
+    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, rsa_key, NULL)))
+        goto end;
+
+    /* This should fail with -2 (operation not supported for key type) */
+    if (!TEST_int_eq(EVP_PKEY_sign_init_ex2(ctx, ecdsa_sig, NULL), -2))
+        goto end;
+
+    testresult = 1;
+
+end:
+    EVP_PKEY_CTX_free(ctx);
+    EVP_PKEY_CTX_free(pkey_ctx);
+    EVP_SIGNATURE_free(ecdsa_sig);
+    EVP_PKEY_free(rsa_key);
+    return testresult;
+}
+#endif
+
 static int aes_gcm_encrypt(const unsigned char *gcm_key, size_t gcm_key_s,
     const unsigned char *gcm_iv, size_t gcm_ivlen,
     const unsigned char *gcm_pt, size_t gcm_pt_s,
@@ -7147,8 +6408,8 @@ static int aes_gcm_encrypt(const unsigned char *gcm_key, size_t gcm_key_s,
     int outlen, tmplen;
     unsigned char outbuf[1024];
     unsigned char outtag[16];
-    OSSL_PARAM params[2] = {
-        OSSL_PARAM_END, OSSL_PARAM_END
+    OSSL_PARAM params[4] = {
+        OSSL_PARAM_END, OSSL_PARAM_END, OSSL_PARAM_END, OSSL_PARAM_END
     };
 
     if (!TEST_ptr(ctx = EVP_CIPHER_CTX_new())
@@ -7161,9 +6422,9 @@ static int aes_gcm_encrypt(const unsigned char *gcm_key, size_t gcm_key_s,
     if (!TEST_true(EVP_EncryptInit_ex2(ctx, cipher, gcm_key, gcm_iv, params))
         || (gcm_aad != NULL
             && !TEST_true(EVP_EncryptUpdate(ctx, NULL, &outlen,
-                gcm_aad, gcm_aad_s)))
+                gcm_aad, (int)gcm_aad_s)))
         || !TEST_true(EVP_EncryptUpdate(ctx, outbuf, &outlen,
-            gcm_pt, gcm_pt_s))
+            gcm_pt, (int)gcm_pt_s))
         || !TEST_true(EVP_EncryptFinal_ex(ctx, outbuf, &tmplen)))
         goto err;
 
@@ -7173,6 +6434,19 @@ static int aes_gcm_encrypt(const unsigned char *gcm_key, size_t gcm_key_s,
     if (!TEST_true(EVP_CIPHER_CTX_get_params(ctx, params))
         || !TEST_mem_eq(outbuf, outlen, gcm_ct, gcm_ct_s)
         || !TEST_mem_eq(outtag, gcm_tag_s, gcm_tag, gcm_tag_s))
+        goto err;
+
+    params[0] = OSSL_PARAM_construct_octet_string(OSSL_CIPHER_PARAM_IV,
+        NULL, 0);
+    params[1] = OSSL_PARAM_construct_octet_string(OSSL_CIPHER_PARAM_UPDATED_IV,
+        NULL, 0);
+    params[2] = OSSL_PARAM_construct_octet_string(OSSL_CIPHER_PARAM_AEAD_TAG,
+        NULL, 0);
+    params[3] = OSSL_PARAM_construct_end();
+    if (!TEST_true(EVP_CIPHER_CTX_get_params(ctx, params))
+        || !TEST_size_t_eq(params[0].return_size, gcm_ivlen)
+        || !TEST_size_t_eq(params[1].return_size, gcm_ivlen)
+        || !TEST_size_t_eq(params[2].return_size, sizeof(outtag)))
         goto err;
 
     ret = 1;
@@ -7211,9 +6485,9 @@ static int aes_gcm_decrypt(const unsigned char *gcm_key, size_t gcm_key_s,
     if (!TEST_true(EVP_DecryptInit_ex2(ctx, cipher, gcm_key, gcm_iv, params))
         || (gcm_aad != NULL
             && !TEST_true(EVP_DecryptUpdate(ctx, NULL, &outlen,
-                gcm_aad, gcm_aad_s)))
+                gcm_aad, (int)gcm_aad_s)))
         || !TEST_true(EVP_DecryptUpdate(ctx, outbuf, &outlen,
-            gcm_ct, gcm_ct_s))
+            gcm_ct, (int)gcm_ct_s))
         || !TEST_mem_eq(outbuf, outlen, gcm_pt, gcm_pt_s))
         goto err;
 
@@ -7297,7 +6571,7 @@ static int rc4_encrypt(const unsigned char *rc4_key, size_t rc4_key_s,
 
     if (!TEST_true(EVP_EncryptInit_ex2(ctx, cipher, rc4_key, NULL, params))
         || !TEST_true(EVP_EncryptUpdate(ctx, outbuf, &outlen,
-            rc4_pt, rc4_pt_s))
+            rc4_pt, (int)rc4_pt_s))
         || !TEST_true(EVP_EncryptFinal_ex(ctx, outbuf, &tmplen)))
         goto err;
 
@@ -7336,7 +6610,7 @@ static int rc4_decrypt(const unsigned char *rc4_key, size_t rc4_key_s,
 
     if (!TEST_true(EVP_DecryptInit_ex2(ctx, cipher, rc4_key, NULL, params))
         || !TEST_true(EVP_DecryptUpdate(ctx, outbuf, &outlen,
-            rc4_ct, rc4_ct_s))
+            rc4_ct, (int)rc4_ct_s))
         || !TEST_mem_eq(outbuf, outlen, rc4_pt, rc4_pt_s))
         goto err;
 
@@ -8781,8 +8055,8 @@ static int test_evp_cipher_pipeline(void)
                     || !TEST_ptr(tag_array[i] = OPENSSL_malloc(taglen)))
                     goto err;
 
-                memset(iv_array[i], i + 33, ivlen);
-                memset(plaintext_array[i], i + 1, plaintextlen);
+                memset(iv_array[i], (unsigned char)(i + 33), ivlen);
+                memset(plaintext_array[i], (unsigned char)(i + 1), plaintextlen);
                 inlen_array[i] = plaintextlen;
                 outlen_array[i] = 0;
                 ciphertextlen_array[i] = 0;
@@ -8835,10 +8109,10 @@ static int test_evp_cipher_pipeline(void)
                 if (!TEST_true(EVP_EncryptInit(ctx, cipher, key, iv_array[i]))
                     || !TEST_true(EVP_EncryptUpdate(ctx, NULL, &outlen,
                         plaintext_array[i],
-                        plaintextlen))
+                        (int)plaintextlen))
                     || !TEST_true(EVP_EncryptUpdate(ctx, ciphertext, &outlen,
                         plaintext_array[i],
-                        plaintextlen)))
+                        (int)plaintextlen)))
                     goto err;
                 ciphertextlen = outlen;
 
@@ -8888,7 +8162,7 @@ static int test_evp_cipher_pipeline(void)
                 goto err;
 
             for (i = 0; i < numpipes; i++) {
-                memset(exp_plaintext, i + 1, plaintextlen);
+                memset(exp_plaintext, (unsigned char)(i + 1), plaintextlen);
                 if (!TEST_mem_eq(plaintext_array[i], plaintextlen,
                         exp_plaintext, plaintextlen))
                     goto err;
@@ -8926,6 +8200,619 @@ end:
     fake_pipeline_finish(fake_pipeline);
     return testresult;
 }
+
+/*
+ * RSASVE (SP 800-56B 7.2) must reject mathematically degenerate inputs:
+ * a public exponent e <= 1, and a ciphertext c in {0, 1, n - 1}.  Outside
+ * the FIPS module these were previously accepted; the checks now apply to
+ * every build, so exercise them in the default provider.
+ */
+
+/*
+ * With e <= 1 the RSA public operation is the identity (or worse), so
+ * encapsulation setup must reject the key with PROV_R_INVALID_KEY.  idx
+ * selects the exponent: 0 or 1.
+ */
+static int test_rsasve_degenerate_exponent(int idx)
+{
+    EVP_PKEY *rsakey = NULL;
+    EVP_PKEY *pubkey = NULL;
+    EVP_PKEY_CTX *genctx = NULL;
+    EVP_PKEY_CTX *ctx = NULL;
+    OSSL_PARAM_BLD *bld = NULL;
+    OSSL_PARAM *params = NULL;
+    BIGNUM *n = NULL;
+    BIGNUM *e = NULL;
+    int testresult = 0;
+
+    /* Borrow a real modulus; only the exponent is degenerate. */
+    if (!TEST_ptr(rsakey = load_example_rsa_key())
+        || !TEST_true(EVP_PKEY_get_bn_param(rsakey, OSSL_PKEY_PARAM_RSA_N, &n)))
+        goto err;
+
+    if (!TEST_ptr(e = BN_new())
+        || !TEST_true(BN_set_word(e, (BN_ULONG)idx))) /* idx is 0 or 1 */
+        goto err;
+
+    if (!TEST_ptr(bld = OSSL_PARAM_BLD_new())
+        || !TEST_true(OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_N, n))
+        || !TEST_true(OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_E, e))
+        || !TEST_ptr(params = OSSL_PARAM_BLD_to_param(bld)))
+        goto err;
+
+    if (!TEST_ptr(genctx = EVP_PKEY_CTX_new_from_name(testctx, "RSA", NULL))
+        || !TEST_int_gt(EVP_PKEY_fromdata_init(genctx), 0)
+        || !TEST_int_gt(EVP_PKEY_fromdata(genctx, &pubkey, EVP_PKEY_PUBLIC_KEY,
+                            params),
+            0))
+        goto err;
+
+    ERR_clear_error();
+    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, pubkey, NULL))
+        || !TEST_int_eq(EVP_PKEY_encapsulate_init(ctx, NULL), 0)
+        || !TEST_int_eq(ERR_GET_REASON(ERR_get_error()), PROV_R_INVALID_KEY))
+        goto err;
+
+    testresult = 1;
+err:
+    EVP_PKEY_CTX_free(ctx);
+    EVP_PKEY_CTX_free(genctx);
+    EVP_PKEY_free(pubkey);
+    EVP_PKEY_free(rsakey);
+    OSSL_PARAM_free(params);
+    OSSL_PARAM_BLD_free(bld);
+    BN_free(e);
+    BN_free(n);
+    return testresult;
+}
+
+/*
+ * A ciphertext c in {0, 1, n - 1} is a fixed point or trivial case of RSADP,
+ * so RSASVE recovery must reject it.  idx selects the ciphertext: 0, 1, or
+ * n - 1.  The ciphertext length must equal the modulus length.
+ */
+static int test_rsasve_degenerate_ciphertext(int idx)
+{
+    EVP_PKEY *rsakey = NULL;
+    EVP_PKEY_CTX *ctx = NULL;
+    BIGNUM *n = NULL;
+    unsigned char *ct = NULL;
+    unsigned char *secret = NULL;
+    size_t ctlen = 0;
+    size_t secretlen = 0;
+    int expected_reason = 0;
+    int testresult = 0;
+
+    if (!TEST_ptr(rsakey = load_example_rsa_key())
+        || !TEST_true(EVP_PKEY_get_bn_param(rsakey, OSSL_PKEY_PARAM_RSA_N, &n)))
+        goto err;
+
+    ctlen = secretlen = (size_t)EVP_PKEY_get_size(rsakey);
+    if (!TEST_size_t_gt(ctlen, 0))
+        goto err;
+    if (!TEST_ptr(ct = OPENSSL_zalloc(ctlen))
+        || !TEST_ptr(secret = OPENSSL_malloc(secretlen)))
+        goto err;
+
+    switch (idx) {
+    case 0: /* c = 0 */
+        expected_reason = RSA_R_DATA_TOO_SMALL;
+        break;
+    case 1: /* c = 1 */
+        ct[ctlen - 1] = 1;
+        expected_reason = RSA_R_DATA_TOO_SMALL;
+        break;
+    case 2: /* c = n - 1 */
+        if (!TEST_true(BN_sub_word(n, 1))
+            || !TEST_int_eq(BN_bn2binpad(n, ct, (int)ctlen), (int)ctlen))
+            goto err;
+        expected_reason = RSA_R_DATA_TOO_LARGE_FOR_MODULUS;
+        break;
+    default:
+        goto err;
+    }
+
+    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, rsakey, NULL))
+        || !TEST_int_eq(EVP_PKEY_decapsulate_init(ctx, NULL), 1)
+        || !TEST_int_eq(EVP_PKEY_CTX_set_kem_op(ctx, "RSASVE"), 1))
+        goto err;
+
+    ERR_clear_error();
+    if (!TEST_int_eq(EVP_PKEY_decapsulate(ctx, secret, &secretlen, ct, ctlen), 0)
+        || !TEST_int_eq(ERR_GET_REASON(ERR_get_error()), expected_reason))
+        goto err;
+
+    testresult = 1;
+err:
+    OPENSSL_free(secret);
+    OPENSSL_free(ct);
+    EVP_PKEY_CTX_free(ctx);
+    EVP_PKEY_free(rsakey);
+    BN_free(n);
+    return testresult;
+}
+
+#ifndef OPENSSL_NO_DEPRECATED_3_0
+
+static int sign_hits = 0;
+static int encap_hits = 0;
+static int flen_ne_ret_hits = 0;
+
+static int do_sign_with_method(EVP_PKEY *pkey)
+{
+    const unsigned char msg[] = "Hello, World!";
+    unsigned char sig[128];
+    unsigned int siglen;
+    EVP_MD_CTX *ctx = NULL;
+    int ret = 0;
+
+    sign_hits = 0;
+    ctx = EVP_MD_CTX_new();
+    if (!TEST_ptr(ctx))
+        return 0;
+    if (!TEST_true(EVP_SignInit(ctx, EVP_sha256())))
+        goto err;
+    if (!TEST_true(EVP_SignUpdate(ctx, msg, sizeof(msg) - 1)))
+        goto err;
+    if (!TEST_true(EVP_SignFinal(ctx, sig, &siglen, pkey)))
+        goto err;
+    /* We expect to see our custom sign function called once */
+    if (!TEST_int_eq(sign_hits, 1))
+        goto err;
+
+    ret = 1;
+err:
+    EVP_MD_CTX_free(ctx);
+    return ret;
+}
+
+static int rsa_ex_idx = -1;
+
+static int (*orig_rsa_priv_enc)(int, const unsigned char *, unsigned char *, RSA *, int);
+
+static int tst_rsa_priv_enc(int flen, const unsigned char *from, unsigned char *to,
+    RSA *rsa, int padding)
+{
+    if (strcmp(RSA_get_ex_data(rsa, rsa_ex_idx), "test") != 0)
+        return 0;
+    sign_hits++;
+    return orig_rsa_priv_enc(flen, from, to, rsa, padding);
+}
+
+static int tst_rsa_pub_enc(int flen, const unsigned char *from, unsigned char *to,
+    RSA *rsa, int padding)
+{
+    const char *marker = RSA_get_ex_data(rsa, rsa_ex_idx);
+
+    if (marker == NULL || strcmp(marker, "kem-test") != 0)
+        return 0;
+    encap_hits++;
+    return -1;
+}
+
+static int tst_rsa_pub_enc_flen_ne_ret(int flen, const unsigned char *from, unsigned char *to,
+    RSA *rsa, int padding)
+{
+    const char *marker = RSA_get_ex_data(rsa, rsa_ex_idx);
+
+    if (marker == NULL || strcmp(marker, "kem-test-flen-ne-ret") != 0)
+        return 0;
+    flen_ne_ret_hits++;
+    return flen - 1;
+}
+
+/* Test that a low level RSA method still gets used even with a provider */
+static int test_low_level_rsa_method(void)
+{
+    BIGNUM *e = BN_new();
+    RSA *rsa = NULL;
+    const RSA_METHOD *def = RSA_get_default_method();
+    RSA_METHOD *method = RSA_meth_dup(def);
+    EVP_PKEY *pkey = NULL;
+    int testresult = 0;
+
+    if (nullprov != NULL) {
+        testresult = TEST_skip("Test does not support a non-default library context");
+        goto err;
+    }
+
+    if (!TEST_ptr(e) || !TEST_ptr(method))
+        goto err;
+
+    rsa_ex_idx = RSA_get_ex_new_index(0, NULL, NULL, NULL, NULL);
+
+    if (!TEST_true(BN_set_word(e, RSA_F4)))
+        goto err;
+
+    rsa = RSA_new();
+    if (!TEST_ptr(rsa))
+        goto err;
+    if (!TEST_true(RSA_set_ex_data(rsa, rsa_ex_idx, (void *)"test")))
+        goto err;
+    if (!TEST_true(RSA_generate_key_ex(rsa, 1024, e, NULL)))
+        goto err;
+
+    orig_rsa_priv_enc = RSA_meth_get_priv_enc(def);
+    if (!TEST_true(RSA_meth_set_priv_enc(method, tst_rsa_priv_enc)))
+        goto err;
+    if (!TEST_true(RSA_set_method(rsa, method)))
+        goto err;
+
+    pkey = EVP_PKEY_new();
+    if (!TEST_ptr(pkey))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_assign_RSA(pkey, rsa), 0))
+        goto err;
+    rsa = NULL;
+
+    if (!do_sign_with_method(pkey))
+        goto err;
+
+    testresult = 1;
+err:
+    BN_free(e);
+    RSA_free(rsa);
+    EVP_PKEY_free(pkey);
+    RSA_meth_free(method);
+    return testresult;
+}
+
+static int test_low_level_rsa_kem_public_encrypt_failure(int idx)
+{
+    RSA *rsa = NULL;
+    const RSA_METHOD *def = RSA_get_default_method();
+    RSA_METHOD *method = RSA_meth_dup(def);
+    EVP_PKEY *pkey = NULL;
+    EVP_PKEY_CTX *ctx = NULL;
+    unsigned char *ct = NULL;
+    unsigned char *secret = NULL;
+    size_t ctlen = 0, secretlen = 0;
+    int testresult = 0;
+
+    if (nullprov != NULL) {
+        testresult = TEST_skip("Test does not support a non-default library context");
+        goto err;
+    }
+
+    if (!TEST_ptr(method)
+        || !TEST_ptr(pkey = load_example_rsa_key()))
+        goto err;
+
+    rsa_ex_idx = RSA_get_ex_new_index(0, NULL, NULL, NULL, NULL);
+    if (!TEST_int_ne(rsa_ex_idx, -1) || !TEST_ptr(rsa = EVP_PKEY_get1_RSA(pkey)))
+        goto err;
+
+    switch (idx) {
+    case 0:
+        if (!TEST_true(RSA_set_ex_data(rsa, rsa_ex_idx, (void *)"kem-test"))
+            || !TEST_true(RSA_meth_set_pub_enc(method, tst_rsa_pub_enc)))
+            goto err;
+        break;
+    case 1:
+        if (!TEST_true(RSA_set_ex_data(rsa, rsa_ex_idx, (void *)"kem-test-flen-ne-ret"))
+            || !TEST_true(RSA_meth_set_pub_enc(method, tst_rsa_pub_enc_flen_ne_ret)))
+            goto err;
+        break;
+    default:
+        goto err;
+    };
+    if (!TEST_true(RSA_set_method(rsa, method))
+        || !TEST_int_gt(EVP_PKEY_assign_RSA(pkey, rsa), 0))
+        goto err;
+    rsa = NULL;
+
+    if (!TEST_ptr(ctx = EVP_PKEY_CTX_new_from_pkey(testctx, pkey, NULL))
+        || !TEST_int_eq(EVP_PKEY_encapsulate_init(ctx, NULL), 1)
+        || !TEST_int_eq(EVP_PKEY_CTX_set_kem_op(ctx, "RSASVE"), 1)
+        || !TEST_int_eq(EVP_PKEY_encapsulate(ctx, NULL, &ctlen, NULL, &secretlen), 1)
+        || !TEST_ptr(ct = OPENSSL_malloc(ctlen))
+        || !TEST_ptr(secret = OPENSSL_malloc(secretlen)))
+        goto err;
+
+    encap_hits = flen_ne_ret_hits = 0;
+    if (!TEST_int_eq(EVP_PKEY_encapsulate(ctx, ct, &ctlen, secret, &secretlen), 0))
+        goto err;
+
+    switch (idx) {
+    case 0:
+        if (!TEST_int_eq(encap_hits, 1))
+            goto err;
+        break;
+    case 1:
+        if (!TEST_int_eq(flen_ne_ret_hits, 1))
+            goto err;
+        break;
+    default:
+        goto err;
+    }
+    testresult = 1;
+
+err:
+    OPENSSL_free(secret);
+    OPENSSL_free(ct);
+    EVP_PKEY_CTX_free(ctx);
+    RSA_free(rsa);
+    EVP_PKEY_free(pkey);
+    RSA_meth_free(method);
+    return testresult;
+}
+
+#ifndef OPENSSL_NO_DSA
+static int dsa_ex_idx = -1;
+
+static DSA_SIG *(*orig_dsa_sign)(const unsigned char *, int, DSA *);
+
+static DSA_SIG *tst_dsa_sign(const unsigned char *buf, int len, DSA *dsa)
+{
+    if (strcmp(DSA_get_ex_data(dsa, dsa_ex_idx), "test") != 0)
+        return 0;
+    sign_hits++;
+    return orig_dsa_sign(buf, len, dsa);
+}
+
+/* Test that a low level DSA method still gets used even with a provider */
+static int test_low_level_dsa_method(void)
+{
+    DSA *dsa = NULL;
+    const DSA_METHOD *def = DSA_get_default_method();
+    DSA_METHOD *method = DSA_meth_dup(def);
+    DSA_SIG *dsa_sig = NULL;
+    EVP_PKEY *pkey = NULL;
+    int testresult = 0;
+    unsigned char dgst[32];
+
+    if (nullprov != NULL) {
+        testresult = TEST_skip("Test does not support a non-default library context");
+        goto err;
+    }
+
+    if (!TEST_ptr(method))
+        goto err;
+
+    dsa_ex_idx = DSA_get_ex_new_index(0, NULL, NULL, NULL, NULL);
+
+    dsa = load_dsa_params();
+    if (!TEST_ptr(dsa))
+        goto err;
+    if (!TEST_true(DSA_set_ex_data(dsa, dsa_ex_idx, (void *)"test")))
+        goto err;
+    if (!TEST_true(DSA_generate_key(dsa)))
+        goto err;
+
+    /* Warm the Montgomery cache so the finish slot touches it (Issue: 32541) */
+    memset(dgst, 0, sizeof(dgst));
+    if (!TEST_ptr(dsa_sig = DSA_do_sign(dgst, sizeof(dgst), dsa)))
+        goto err;
+    DSA_SIG_free(dsa_sig);
+
+    orig_dsa_sign = DSA_meth_get_sign(def);
+    if (!TEST_true(DSA_meth_set_sign(method, tst_dsa_sign)))
+        goto err;
+    if (!TEST_true(DSA_set_method(dsa, method)))
+        goto err;
+
+    pkey = EVP_PKEY_new();
+    if (!TEST_ptr(pkey))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_assign_DSA(pkey, dsa), 0))
+        goto err;
+    dsa = NULL;
+
+    if (!do_sign_with_method(pkey))
+        goto err;
+
+    testresult = 1;
+err:
+    DSA_free(dsa);
+    EVP_PKEY_free(pkey);
+    DSA_meth_free(method);
+    return testresult;
+}
+#endif /* OPENSSL_NO_DSA */
+
+#ifndef OPENSSL_NO_EC
+static int ec_ex_idx = -1;
+
+static int (*orig_ec_sign)(int type, const unsigned char *dgst,
+    int dlen, unsigned char *sig,
+    unsigned int *siglen,
+    const BIGNUM *kinv, const BIGNUM *r,
+    EC_KEY *eckey);
+static int (*orig_ec_sign_setup)(EC_KEY *eckey, BN_CTX *ctx_in,
+    BIGNUM **kinvp, BIGNUM **rp);
+static ECDSA_SIG *(*orig_ec_sign_sig)(const unsigned char *dgst,
+    int dgst_len, const BIGNUM *in_kinv, const BIGNUM *in_r, EC_KEY *eckey);
+static int tst_ec_sign(int type, const unsigned char *dgst,
+    int dlen, unsigned char *sig,
+    unsigned int *siglen,
+    const BIGNUM *kinv, const BIGNUM *r,
+    EC_KEY *eckey)
+{
+    if (strcmp(EC_KEY_get_ex_data(eckey, ec_ex_idx), "test") != 0)
+        return 0;
+    sign_hits++;
+    return orig_ec_sign(type, dgst, dlen, sig, siglen, kinv, r, eckey);
+}
+
+/* Test that a low level EC_KEY method still gets used even with a provider */
+static int test_low_level_ec_method(void)
+{
+    EC_KEY *ec = NULL;
+    const EC_KEY_METHOD *def = EC_KEY_get_default_method();
+    EC_KEY_METHOD *method = EC_KEY_METHOD_new(def);
+    EVP_PKEY *pkey = NULL;
+    int testresult = 0;
+
+    if (nullprov != NULL) {
+        testresult = TEST_skip("Test does not support a non-default library context");
+        goto err;
+    }
+
+    if (!TEST_ptr(method))
+        goto err;
+
+    ec_ex_idx = EC_KEY_get_ex_new_index(0, NULL, NULL, NULL, NULL);
+
+    if (!TEST_ptr(ec = EC_KEY_new_by_curve_name_ex(NULL, NULL, NID_X9_62_prime256v1)))
+        goto err;
+    if (!TEST_true(EC_KEY_set_ex_data(ec, ec_ex_idx, (void *)"test")))
+        goto err;
+    if (!TEST_true(EC_KEY_generate_key(ec)))
+        goto err;
+
+    EC_KEY_METHOD_get_sign(def, &orig_ec_sign, &orig_ec_sign_setup, &orig_ec_sign_sig);
+    EC_KEY_METHOD_set_sign(method, tst_ec_sign, orig_ec_sign_setup, orig_ec_sign_sig);
+    if (!TEST_true(EC_KEY_set_method(ec, method)))
+        goto err;
+
+    pkey = EVP_PKEY_new();
+    if (!TEST_ptr(pkey))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_assign_EC_KEY(pkey, ec), 0))
+        goto err;
+    ec = NULL;
+
+    if (!do_sign_with_method(pkey))
+        goto err;
+
+    testresult = 1;
+err:
+    EC_KEY_free(ec);
+    EVP_PKEY_free(pkey);
+    EC_KEY_METHOD_free(method);
+    return testresult;
+}
+#endif /* OPENSSL_NO_EC */
+
+#ifndef OPENSSL_NO_DH
+static int dh_ex_idx = -1;
+
+static int compute_key_hits = 0;
+
+static int (*orig_dh_compute_key)(unsigned char *key, const BIGNUM *pub_key,
+    DH *dh);
+static int tst_dh_compute_key(unsigned char *key, const BIGNUM *pub_key,
+    DH *dh)
+{
+    if (strcmp(DH_get_ex_data(dh, dh_ex_idx), "test") != 0)
+        return 0;
+    compute_key_hits++;
+    return orig_dh_compute_key(key, pub_key, dh);
+}
+
+/* Test that a low level DH method still gets used even with a provider */
+static int test_low_level_dh_method(void)
+{
+    DH *dh = NULL;
+    const DH *cdh = NULL;
+    const DH_METHOD *def = DH_get_default_method();
+    DH_METHOD *method = DH_meth_dup(def);
+    EVP_PKEY *pkey = NULL, *pkeyb = NULL;
+    int testresult = 0;
+    EVP_PKEY_CTX *ctx = NULL;
+    BIGNUM *p = NULL, *g = NULL;
+    unsigned char *buf = NULL;
+    size_t len;
+
+    if (nullprov != NULL) {
+        testresult = TEST_skip("Test does not support a non-default library context");
+        goto err;
+    }
+
+    if (!TEST_ptr(method))
+        goto err;
+
+    dh_ex_idx = DH_get_ex_new_index(0, NULL, NULL, NULL, NULL);
+
+    pkey = get_dh512(NULL);
+    if (!TEST_ptr(pkey))
+        goto err;
+    cdh = EVP_PKEY_get0_DH(pkey);
+    if (!TEST_ptr(cdh))
+        goto err;
+    dh = DH_new();
+    if (!TEST_ptr(dh))
+        goto err;
+    if (!TEST_true(DH_set_ex_data(dh, dh_ex_idx, (void *)"test")))
+        goto err;
+
+    /* Prepare the API for warming the cache */
+    p = BN_dup(DH_get0_p(cdh));
+    g = BN_dup(DH_get0_g(cdh));
+    if (!TEST_ptr(p) || !TEST_ptr(g))
+        goto err;
+    if (!TEST_true(DH_set0_pqg(dh, p, NULL, g)))
+        goto err;
+    p = g = NULL;
+
+    if (!TEST_true(DH_generate_key(dh)))
+        goto err;
+
+    /* Warm the Montgomery cache before the switch (Issue: #32541) */
+    buf = OPENSSL_malloc(DH_size(dh));
+    if (!TEST_ptr(buf))
+        goto err;
+    if (!TEST_int_gt(DH_compute_key(buf, DH_get0_pub_key(dh), dh), 0))
+        goto err;
+    OPENSSL_free(buf);
+    buf = NULL;
+
+    orig_dh_compute_key = DH_meth_get_compute_key(def);
+    if (!TEST_true(DH_meth_set_compute_key(method, tst_dh_compute_key)))
+        goto err;
+    if (!TEST_true(DH_set_method(dh, method)))
+        goto err;
+
+    ctx = EVP_PKEY_CTX_new_from_pkey(NULL, pkey, NULL);
+    if (!TEST_int_gt(EVP_PKEY_keygen_init(ctx), 0))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_keygen(ctx, &pkeyb), 0))
+        goto err;
+    EVP_PKEY_free(pkey);
+    pkey = NULL;
+
+    pkey = EVP_PKEY_new();
+    if (!TEST_ptr(pkey))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_assign_DH(pkey, dh), 0))
+        goto err;
+    dh = NULL;
+
+    compute_key_hits = 0;
+    EVP_PKEY_CTX_free(ctx);
+    ctx = EVP_PKEY_CTX_new(pkey, NULL);
+    if (!TEST_ptr(ctx))
+        return 0;
+    if (!TEST_int_gt(EVP_PKEY_derive_init(ctx), 0))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_derive_set_peer(ctx, pkeyb), 0))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_derive(ctx, NULL, &len), 0))
+        goto err;
+    buf = OPENSSL_malloc(len);
+    if (!TEST_ptr(buf))
+        goto err;
+    if (!TEST_int_gt(EVP_PKEY_derive(ctx, buf, &len), 0))
+        goto err;
+
+    /* We expect to see our custom compute key function called once */
+    if (!TEST_int_eq(compute_key_hits, 1))
+        goto err;
+
+    testresult = 1;
+err:
+    BN_free(p);
+    BN_free(g);
+    EVP_PKEY_CTX_free(ctx);
+    EVP_PKEY_free(pkey);
+    EVP_PKEY_free(pkeyb);
+    DH_meth_free(method);
+    DH_free(dh);
+    OPENSSL_free(buf);
+    return testresult;
+}
+#endif /* OPENSSL_NO_DH */
+#endif /* OPENSSL_NO_DEPRECATED_3_0 */
 
 int setup_tests(void)
 {
@@ -8990,6 +8877,9 @@ int setup_tests(void)
 #ifndef OPENSSL_NO_DEPRECATED_3_0
     ADD_ALL_TESTS(test_EVP_PKEY_sign_with_app_method, 2);
 #endif
+#ifndef OPENSSL_NO_EC
+    ADD_TEST(test_EVP_PKEY_sign_init_mismatched_key_alg);
+#endif
     ADD_ALL_TESTS(test_EVP_Enveloped, 2);
     ADD_ALL_TESTS(test_d2i_AutoPrivateKey, OSSL_NELEM(keydata));
     ADD_TEST(test_privatekey_to_pkcs8);
@@ -9006,16 +8896,6 @@ int setup_tests(void)
     ADD_TEST(test_EVP_SM2_verify);
 #endif
     ADD_ALL_TESTS(test_set_get_raw_keys, OSSL_NELEM(keys));
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    custom_pmeth = EVP_PKEY_meth_new(0xdefaced, 0);
-    if (!TEST_ptr(custom_pmeth))
-        return 0;
-    EVP_PKEY_meth_set_check(custom_pmeth, pkey_custom_check);
-    EVP_PKEY_meth_set_public_check(custom_pmeth, pkey_custom_pub_check);
-    EVP_PKEY_meth_set_param_check(custom_pmeth, pkey_custom_param_check);
-    if (!TEST_int_eq(EVP_PKEY_meth_add0(custom_pmeth), 1))
-        return 0;
-#endif
     ADD_ALL_TESTS(test_EVP_PKEY_check, OSSL_NELEM(keycheckdata));
 #ifndef OPENSSL_NO_CMAC
     ADD_TEST(test_CMAC_keygen);
@@ -9026,15 +8906,12 @@ int setup_tests(void)
 #ifndef OPENSSL_NO_EC
     ADD_TEST(test_X509_PUBKEY_inplace);
     ADD_TEST(test_X509_PUBKEY_dup);
-    ADD_ALL_TESTS(test_invalide_ec_char2_pub_range_decode,
+    ADD_ALL_TESTS(test_invalid_ec_char2_pub_range_decode,
         OSSL_NELEM(ec_der_pub_keys));
 #endif
 #ifndef OPENSSL_NO_DSA
     ADD_TEST(test_DSA_get_set_params);
     ADD_TEST(test_DSA_priv_pub);
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    ADD_TEST(test_dsa_finish_set_method);
-#endif
 #endif
     ADD_TEST(test_RSA_get_set_params);
     ADD_TEST(test_RSA_OAEP_set_get_params);
@@ -9055,9 +8932,6 @@ int setup_tests(void)
     ADD_TEST(test_EVP_PKEY_set1_DH);
 #endif
     ADD_TEST(test_dhx_derive_rejects_bad_peer_q);
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    ADD_TEST(test_dh_finish_set_method);
-#endif
 #endif
 #ifndef OPENSSL_NO_EC
     ADD_TEST(test_EC_priv_pub);
@@ -9071,7 +8945,7 @@ int setup_tests(void)
     ADD_ALL_TESTS(test_pkey_ctx_fail_without_provider, 2);
 
     ADD_TEST(test_rand_agglomeration);
-    ADD_ALL_TESTS(test_evp_iv_aes, 12);
+    ADD_ALL_TESTS(test_evp_iv_aes, 13);
 #ifndef OPENSSL_NO_DES
     ADD_ALL_TESTS(test_evp_iv_des, 6);
     ADD_TEST(test_EVP_CIPHER_get_type_des_ede3);
@@ -9093,34 +8967,16 @@ int setup_tests(void)
     ADD_ALL_TESTS(test_evp_reinit_seq, OSSL_NELEM(evp_reinit_tests));
     ADD_ALL_TESTS(test_gcm_reinit, OSSL_NELEM(gcm_reinit_tests));
     ADD_ALL_TESTS(test_evp_updated_iv, OSSL_NELEM(evp_updated_iv_tests));
+    ADD_ALL_TESTS(test_evp_final_no_tag, OSSL_NELEM(evp_final_no_tag));
     ADD_TEST(test_ccm_get_iv_with_large_buffer);
 
     ADD_ALL_TESTS(test_ivlen_change, OSSL_NELEM(ivlen_change_ciphers));
+    ADD_ALL_TESTS(test_iv_reuse, OSSL_NELEM(iv_state_ciphers));
     if (OSSL_NELEM(keylen_change_ciphers) - 1 > 0)
         ADD_ALL_TESTS(test_keylen_change, OSSL_NELEM(keylen_change_ciphers) - 1);
 #if !defined(OPENSSL_NO_MULTIBLOCK)
     ADD_TEST(test_aes_cbc_hmac_sha_short_multiblock_aad);
     ADD_TEST(test_aes_cbc_hmac_sha_large_multiblock_aad);
-#endif
-
-#ifndef OPENSSL_NO_DEPRECATED_3_0
-    ADD_ALL_TESTS(test_custom_pmeth, 12);
-    ADD_TEST(test_evp_md_cipher_meth);
-    ADD_TEST(test_custom_md_meth);
-    ADD_TEST(test_custom_ciph_meth);
-    ADD_TEST(test_rsasve_kem_with_invalid_pub_key);
-
-#ifndef OPENSSL_NO_DYNAMIC_ENGINE
-    /* Tests only support the default libctx */
-    if (testctx == NULL) {
-#ifndef OPENSSL_NO_EC
-        ADD_ALL_TESTS(test_signatures_with_engine, 3);
-#else
-        ADD_ALL_TESTS(test_signatures_with_engine, 2);
-#endif
-        ADD_TEST(test_cipher_with_engine);
-    }
-#endif
 #endif
 
 #ifndef OPENSSL_NO_ECX
@@ -9139,9 +8995,6 @@ int setup_tests(void)
     ADD_ALL_TESTS(test_aead_oneshot_roundtrip, 2 * OSSL_NELEM(aead_oneshot_cfgs));
     ADD_ALL_TESTS(test_aead_oneshot_zerolen,
         2 * OSSL_NELEM(aead_oneshot_zerolen_cfgs));
-
-    ADD_ALL_TESTS(test_rsasve_degenerate_exponent, 2);
-    ADD_ALL_TESTS(test_rsasve_degenerate_ciphertext, 3);
     ADD_ALL_TESTS(test_ccm_empty_final, OSSL_NELEM(ccm_empty_final_cfgs));
 
     /* Test cases for CVE-2026-45446 */
@@ -9160,6 +9013,30 @@ int setup_tests(void)
     ADD_TEST(test_evp_cipher_negative_length);
 
     ADD_TEST(test_evp_cipher_pipeline);
+
+    ADD_ALL_TESTS(test_rsasve_degenerate_exponent, 2);
+    ADD_ALL_TESTS(test_rsasve_degenerate_ciphertext, 3);
+
+#ifndef OPENSSL_NO_ML_KEM
+    ADD_ALL_TESTS(test_ml_kem_seed_only, 2);
+#endif
+#ifndef OPENSSL_NO_ML_DSA
+    ADD_ALL_TESTS(test_ml_dsa_seed_only, 2);
+#endif
+
+#ifndef OPENSSL_NO_DEPRECATED_3_0
+    ADD_TEST(test_low_level_rsa_method);
+    ADD_ALL_TESTS(test_low_level_rsa_kem_public_encrypt_failure, 2);
+#ifndef OPENSSL_NO_DSA
+    ADD_TEST(test_low_level_dsa_method);
+#endif
+#ifndef OPENSSL_NO_EC
+    ADD_TEST(test_low_level_ec_method);
+#endif
+#ifndef OPENSSL_NO_DH
+    ADD_TEST(test_low_level_dh_method);
+#endif
+#endif /* OPENSSL_NO_DEPRECATED_3_0 */
 
     return 1;
 }

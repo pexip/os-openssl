@@ -12,11 +12,12 @@ use warnings;
 
 use File::Spec;
 use OpenSSL::Test::Utils;
-use OpenSSL::Test qw/:DEFAULT srctop_file/;
+use OpenSSL::Test qw/:DEFAULT srctop_file result_file/;
+use File::Compare qw/compare_text/;
 
 setup("test_x509");
 
-plan tests => 142;
+plan tests => 156;
 
 # Prevent MSys2 filename munging for arguments that look like file paths but
 # aren't
@@ -509,6 +510,19 @@ ok(!run(app(["openssl", "x509", "-noout", "-dates", "-dateopt", "invalid_format"
 	     "-in", srctop_file("test/certs", "ca-cert.pem")])),
    "Run with invalid -dateopt format");
 
+my $ca_cert = srctop_file(@certs, "ca-cert.pem");
+my $goodcn2_chain = srctop_file(@certs, "goodcn2-chain.pem");
+
+# -multi test with single cert
+ok(run(app(["openssl", "x509", "-multi", "-in", $ca_cert])),
+   "Run with -multi (single cert)");
+
+# -multi test with multiple certs
+my $outfile = result_file("multi.out");
+ok(run(app(["openssl", "x509", "-multi", "-in", $goodcn2_chain, "-out", $outfile]))
+   && compare_text($outfile, $goodcn2_chain) == 0,
+   "Run with -multi (multiple certs)");
+
 # Tests for signing certs (broken in 1.1.1o)
 my $a_key = "a-key.pem";
 my $a_cert = "a-cert.pem";
@@ -543,11 +557,28 @@ ok(!run(app(["openssl", "x509", "-req", "-in", $in_csr, "-signkey", $in_key,
             "-extfile", $invextfile])));
 
 subtest "signing output detection with -key" => sub {
-    plan tests => 2;
+    plan tests => 7;
 
     my $v1_cert = srctop_file("test", "testx509.pem");
+    my $with_days_cert = "x509-resigned-with-days.pem";
+    my $default_ext_cert = "x509-resigned-with-default-ext.pem";
+    my $request = "x509-to-request-with-ext.pem";
     my $request_der = "x509-to-request.der";
 
+    ok(!run(app(["openssl", "x509", "-in", $v1_cert, "-noout",
+                 "-days", "1"])),
+       "reject -days when no signed output is requested");
+    ok(run(app(["openssl", "x509", "-in", $v1_cert, "-signkey", $in_key,
+                "-days", "1", "-out", $with_days_cert])),
+       "accept -days when re-signing with -signkey");
+    ok(run(app(["openssl", "x509", "-in", $v1_cert, "-key", $in_key,
+                "-out", $default_ext_cert])),
+       "re-sign a certificate with -key");
+    has_SKID($default_ext_cert, 1);
+    ok(run(app(["openssl", "x509", "-in", $v1_cert, "-x509toreq",
+                "-key", $in_key, "-extfile", $cnf,
+                "-extensions", "v3_req", "-out", $request])),
+       "accept extension options when signing a request with -key");
     ok(run(app(["openssl", "x509", "-in", $v1_cert, "-x509toreq",
                 "-key", $in_key, "-outform", "DER", "-out", $request_der])),
        "generate DER-encoded certificate request with -x509toreq");
@@ -643,3 +674,165 @@ SKIP: {
 
     ok(run(test(["x509_test", $psscert])), "running x509_test");
 }
+
+# Tests for -checkend including -multi
+# Discussed in https://github.com/openssl/openssl/pull/29155
+
+my $c_early = "c-early.pem";
+my $c_late = "c-late.pem";
+my $c_chain = "c-chain.pem";
+my $c_key = srctop_file(@certs, 'ca-key.pem');
+ok(run(app(["openssl", "x509", "-new", "-key", $c_key, "-subj", "/CN=EARLY",
+            "-extfile", $extfile, "-days", "100", "-text", "-out", $c_early]))
+&& run(app(["openssl", "x509", "-new", "-key", $c_key, "-subj", "/CN=LATE",
+            "-extfile", $extfile, "-days", "200", "-text", "-out", $c_late])));
+my $c_time = Time::Piece->gmtime->epoch;
+my $delta_early = Time::Piece->strptime(
+                    get_field($c_early, "Not After "),
+                       "%b %d %T %Y %Z")->epoch - $c_time;
+my $delta_late = Time::Piece->strptime(
+                    get_field($c_late, "Not After "),
+                        "%b %d %T %Y %Z")->epoch - $c_time;
+sub mkchain {
+    open(my $out, ">:raw", $c_chain) or die;
+    foreach my $fn (@_) {
+        open(my $in, "<:raw", $fn) or die;
+        print {$out} <$in>;
+        close($in);
+    }
+    close($out);
+    return 0;
+}
+# Single + not expiring
+ok(run(app(["openssl", "x509", "-checkend", $delta_early - 3600,
+            "-in", $c_early])),
+    "Single cert + not expiring in -checkend window");
+# Single + expiring
+ok(!run(app(["openssl", "x509", "-checkend", $delta_early + 3600,
+            "-in", $c_early])),
+    "Single cert + expiring in -checkend window");
+# Single + expiring at boundary
+# Test may fail erroneously due to sequential now() calls
+# See https://github.com/openssl/openssl/pull/29155
+# Certificate should be valid at exact NotAfter time.
+my $delta_exact = Time::Piece->strptime( get_field($c_early, "Not After "),
+                    "%b %d %T %Y %Z")->epoch - Time::Piece->gmtime->epoch + 1;
+ok(!run(app(["openssl", "x509", "-checkend", $delta_exact, "-in", $c_early])),
+    "Single cert + expiring at -checkend boundary");
+# Multi + none expiring
+mkchain($c_early, $c_late, $c_late);
+ok(run(app(["openssl", "x509", "-multi", "-checkend",
+            $delta_early - 3600, "-in", $c_chain])),
+    "Multi cert + none expiring in -checkend window");
+# Multi + 1st expiring
+mkchain($c_early, $c_late, $c_late);
+ok(!run(app(["openssl", "x509", "-multi", "-checkend",
+             $delta_early + 3600, "-in", $c_chain])),
+    "Multi cert + 1st expiring in -checkend window");
+# Multi + 2nd expiring
+mkchain($c_late, $c_early, $c_late);
+ok(!run(app(["openssl", "x509", "-multi", "-checkend",
+             $delta_early + 3600, "-in", $c_chain])),
+    "Multi cert + 2nd expiring in -checkend window");
+# Multi + 3rd expiring
+mkchain($c_late, $c_late, $c_early);
+ok(!run(app(["openssl", "x509", "-multi", "-checkend",
+             $delta_late - 3600, "-in", $c_chain])),
+    "Multi cert + 3rd expiring in -checkend window");
+# Multi + all expiring
+mkchain($c_early, $c_late, $c_early);
+ok(!run(app(["openssl", "x509", "-multi", "-checkend",
+             $delta_late + 3600, "-in", $c_chain])),
+    "Multi cert + all expiring in -checkend window");
+# Bad parse still returns non-zero
+ok(!run(app(["openssl", "x509", "-checkend", "60", "-in", $c_key])),
+    "Bad parse with -checkend returns non-zero");
+
+# Regression test: -checkend must not report a certificate whose validity
+# times cannot be parsed as "will not expire" with a zero exit status.
+# A certificate that is not yet valid at the check time is not expiring.
+# See https://github.com/openssl/openssl/issues/11772
+subtest "x509 -checkend with invalid or future validity times" => sub {
+    plan tests => 7;
+
+    my $c_der = "c-early.der";
+    my $c_bad_after = "c-bad-notafter.pem";
+    my $c_bad_before = "c-bad-notbefore.pem";
+    my $c_future = "c-future.pem";
+    my $c_mixed = "c-mixed.pem";
+
+    # Overwrite the first digit of the notBefore ($which == 0) or notAfter
+    # ($which == 1) UTCTime of a DER certificate with a non-digit, which
+    # keeps the certificate decodable but makes that time unparsable.
+    sub corrupt_time {
+        my ($in, $out, $which) = @_;
+        my $n = 0;
+
+        open(my $fh, "<:raw", $in) or die;
+        local $/;
+        my $der = <$fh>;
+        close($fh);
+        $der =~ s/(\x17\x0d)(\d)(\d{11}Z)/$n++ == $which ? "$1X$3" : "$1$2$3"/ge
+            or die "no UTCTime found in $in";
+        die "only $n UTCTime(s) found in $in" if $n < 2;
+        open($fh, ">:raw", $out) or die;
+        print {$fh} $der;
+        close($fh);
+        return 1;
+    }
+
+    ok(run(app(["openssl", "x509", "-in", $c_early, "-outform", "DER",
+                "-out", $c_der]))
+       && corrupt_time($c_der, "c-bad-notafter.der", 1)
+       && corrupt_time($c_der, "c-bad-notbefore.der", 0)
+       && run(app(["openssl", "x509", "-inform", "DER",
+                   "-in", "c-bad-notafter.der", "-out", $c_bad_after]))
+       && run(app(["openssl", "x509", "-inform", "DER",
+                   "-in", "c-bad-notbefore.der", "-out", $c_bad_before])),
+       "Create certificates with unparsable validity times");
+
+    ok(!run(app(["openssl", "x509", "-checkend", "60", "-in", $c_bad_after])),
+       "Invalid notAfter with -checkend returns non-zero");
+    ok(!run(app(["openssl", "x509", "-checkend", "60", "-in", $c_bad_before])),
+       "Invalid notBefore with -checkend returns non-zero");
+
+    mkchain($c_late, $c_bad_after);
+    ok(!run(app(["openssl", "x509", "-multi", "-checkend", "60",
+                 "-in", $c_chain])),
+       "Multi cert + invalid notAfter in 2nd cert returns non-zero");
+
+    my $not_before = Time::Piece->gmtime(time() + 2 * 366 * 86400)
+                         ->strftime("%Y%m%d%H%M%SZ");
+    my $not_after = Time::Piece->gmtime(time() + 3 * 366 * 86400)
+                        ->strftime("%Y%m%d%H%M%SZ");
+    ok(run(app(["openssl", "x509", "-new", "-key", $c_key, "-subj",
+                "/CN=FUTURE", "-not_before", $not_before,
+                "-not_after", $not_after, "-out", $c_future])),
+       "Create not yet valid certificate");
+
+    my @out = run(app(["openssl", "x509", "-checkend", "60",
+                       "-in", $c_future]), capture => 1, statusvar => \my $ok);
+    ok($ok && grep(/^Certificate will not expire/, @out),
+       "Not yet valid cert with -checkend returns zero and is reported");
+
+    mkchain($c_future, $c_early);
+    ok(!run(app(["openssl", "x509", "-multi", "-checkend",
+                 $delta_early + 3600, "-in", $c_chain])),
+       "Multi cert + not yet valid 1st + expiring 2nd returns non-zero");
+};
+
+# Regression test: with -multi, a failure on a later certificate must set
+# a failing exit status even after an earlier certificate succeeded, i.e.
+# the per-certificate success status must not leak into the final result.
+subtest "x509 -multi later failure is not masked by earlier success" => sub {
+    plan tests => 1;
+
+    # goodcn2-chain.pem holds two certificates without subjectAltName, so
+    # -checkhost falls back to the CN: "www.good.org" matches the first
+    # certificate ("CN=www.good.org") but not the second ("CN=Test NC CA 1")
+    my $chain = srctop_file(@certs, "goodcn2-chain.pem");
+
+    ok(!run(app(["openssl", "x509", "-multi", "-in", $chain, "-noout",
+                 "-checkhost", "www.good.org"])),
+       "-multi returns non-zero when a later certificate fails -checkhost");
+};

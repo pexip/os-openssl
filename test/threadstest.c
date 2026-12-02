@@ -385,7 +385,13 @@ static void reader_fn(int *iterations)
         CRYPTO_atomic_add(&writer1_done, 0, &lw1, atomiclock);
         CRYPTO_atomic_add(&writer2_done, 0, &lw2, atomiclock);
         count++;
-        ossl_rcu_read_lock(rcu_lock);
+        if (!ossl_rcu_read_lock(rcu_lock)) {
+            TEST_info("rcu torture read lock failed");
+            rcu_torture_result = 0;
+            *iterations = count;
+            return;
+        }
+
         valp = ossl_rcu_deref(&writer_ptr);
         val = (valp == NULL) ? 0 : *valp;
 
@@ -752,7 +758,7 @@ static OSSL_PROVIDER *multi_provider[MAXIMUM_PROVIDERS + 1];
 static size_t multi_num_threads;
 static thread_t multi_threads[MAXIMUM_THREADS];
 
-static void multi_intialise(void)
+static void multi_initialise(void)
 {
     multi_success = 1;
     multi_libctx = NULL;
@@ -781,7 +787,7 @@ static void thead_teardown_libctx(void)
     for (p = multi_provider; *p != NULL; p++)
         OSSL_PROVIDER_unload(*p);
     OSSL_LIB_CTX_free(multi_libctx);
-    multi_intialise();
+    multi_initialise();
 }
 
 static int thread_setup_libctx(int libctx, const char *providers[])
@@ -832,7 +838,7 @@ static int thread_run_test(void (*main_func)(void),
 {
     int testresult = 0;
 
-    multi_intialise();
+    multi_initialise();
     if (!thread_setup_libctx(libctx, providers)
         || !start_threads(num_threads, thread_func))
         goto err;
@@ -892,7 +898,7 @@ static void thread_general_worker(void)
         if (!TEST_true(EVP_EncryptInit_ex(cipherctx, ciph, NULL, key, iv))
             || !TEST_true(EVP_EncryptUpdate(cipherctx, out, &ciphoutl,
                 (unsigned char *)message,
-                messlen))
+                (int)messlen))
             || !TEST_true(EVP_EncryptFinal(cipherctx, out, &ciphoutl)))
             goto err;
     }
@@ -1011,7 +1017,7 @@ static int test_multi_shared_pkey_common(void (*worker)(void))
 {
     int testresult = 0;
 
-    multi_intialise();
+    multi_initialise();
     if (!thread_setup_libctx(1, do_fips ? fips_and_default_providers : default_provider)
         || !TEST_ptr(shared_evp_pkey = load_pkey_pem(privkey, multi_libctx))
         || !start_threads(1, &thread_shared_evp_pkey)
@@ -1063,7 +1069,7 @@ static int test_multi_shared_pkey_release(void)
     int testresult = 0;
     size_t i = 1;
 
-    multi_intialise();
+    multi_initialise();
     shared_evp_pkey = NULL;
     if (!thread_setup_libctx(1, do_fips ? fips_and_default_providers : default_provider)
         || !TEST_ptr(shared_evp_pkey = load_pkey_pem(privkey, multi_libctx)))
@@ -1096,7 +1102,7 @@ static int test_multi_load_unload_provider(void)
     OSSL_PROVIDER *prov = NULL;
     int testresult = 0;
 
-    multi_intialise();
+    multi_initialise();
     if (!thread_setup_libctx(1, NULL)
         || !TEST_ptr(prov = OSSL_PROVIDER_load(multi_libctx, "default"))
         || !TEST_ptr(sha256 = EVP_MD_fetch(multi_libctx, "SHA2-256", NULL))
@@ -1283,7 +1289,7 @@ static void test_pem_read_one(void)
         goto err;
     }
 
-    pem = BIO_new_mem_buf(pemdata, len);
+    pem = BIO_new_mem_buf(pemdata, (int)len);
     if (pem == NULL) {
         multi_set_success(0);
         goto err;
@@ -1360,6 +1366,119 @@ err:
     X509_STORE_free(store);
     store = NULL;
     return ret;
+}
+
+/* Self-signed "Root CA" certificate, the same as in the test store. */
+static const char *kSelfSignedRootCA[] = {
+    "-----BEGIN CERTIFICATE-----\n",
+    "MIIDFjCCAf6gAwIBAgIBATANBgkqhkiG9w0BAQsFADASMRAwDgYDVQQDDAdSb290\n",
+    "IENBMCAXDTIwMTIxMjIwMTEzN1oYDzIxMjAxMjEzMjAxMTM3WjASMRAwDgYDVQQD\n",
+    "DAdSb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4eYA9Qa8\n",
+    "oEY4eQ8/HnEZE20C3yubdmv8rLAh7daRCEI7pWM17FJboKJKxdYAlAOXWj25ZyjS\n",
+    "feMhXKTtxjyNjoTRnVTDPdl0opZ2Z3H5xhpQd7P9eO5b4OOMiSPCmiLsPtQ3ngfN\n",
+    "wCtVERc6NEIcaQ06GLDtFZRexv2eh8Yc55QaksBfBcFzQ+UD3gmRySTO2I6Lfi7g\n",
+    "MUjRhipqVSZ66As2Tpex4KTJ2lxpSwOACFaDox+yKrjBTP7FsU3UwAGq7b7OJb3u\n",
+    "aa32B81uK6GJVPVo65gJ7clgZsszYkoDsGjWDqtfwTVVfv1G7rrr3Laio+2Ff3ff\n",
+    "tWgiQ35mJCOvxQIDAQABo3UwczAPBgNVHRMBAf8EBTADAQH/MAsGA1UdDwQEAwIB\n",
+    "BjAdBgNVHQ4EFgQUjvUlrx6ba4Q9fICayVOcTXL3o1IwHwYDVR0jBBgwFoAUjvUl\n",
+    "rx6ba4Q9fICayVOcTXL3o1IwEwYDVR0lBAwwCgYIKwYBBQUHAwEwDQYJKoZIhvcN\n",
+    "AQELBQADggEBABWUjaqtkdRDhVAJZTxkJVgohjRrBwp86Y0JZWdCDua/sErmEaGu\n",
+    "nQVxWWFWIgu6sb8tyQo3/7dBIQl3Rpij9bsgKhToO1OzoG3Oi3d0+zRDHfY6xNrj\n",
+    "TUE00FeLHGNWsgZSIvu99DrGApT/+uPdWfJgMu5szillqW+4hcCUPLjG9ekVNt1s\n",
+    "KhdEklo6PrP6eMbm6s22EIVUxqGE6xxAmrvyhlY1zJH9BJ23Ps+xabjG6OeMRZzT\n",
+    "0F/fU7XIFieSO7rqUcjgo1eYc3ghsDxNUJ6TPBgv5z4SPnstoOBj59rjpJ7Qkpyd\n",
+    "L17VfEadezat37Cpeha7vGDduCsyMfN4kiw=\n",
+    "-----END CERTIFICATE-----\n",
+    NULL
+};
+
+/*
+ * A certificate shared by the threads of test_x509_self_signed(), and a
+ * lock the main thread holds for writing until every worker has started,
+ * so that the workers all reach the certificate at the same time.
+ */
+static X509 *shared_cert = NULL;
+static CRYPTO_RWLOCK *shared_cert_start = NULL;
+
+static void test_x509_self_signed_worker(void)
+{
+    /* Block until the main thread releases the start lock. */
+    if (!TEST_true(CRYPTO_THREAD_read_lock(shared_cert_start))) {
+        multi_set_success(0);
+        return;
+    }
+    CRYPTO_THREAD_unlock(shared_cert_start);
+
+    if (!TEST_int_eq(X509_self_signed(shared_cert, 0), 1))
+        multi_set_success(0);
+}
+
+static void test_x509_self_signed_start(void)
+{
+    CRYPTO_THREAD_unlock(shared_cert_start);
+}
+
+/*
+ * Test that concurrent first use of a certificate's cached extension data
+ * is safe. Every thread calls X509_self_signed() on the same unprocessed
+ * certificate, so they race in ossl_x509v3_cache_extensions() to compute
+ * and install the cache. Under TSAN this detects one thread installing the
+ * cache while another reads it.
+ */
+static int test_x509_self_signed(void)
+{
+    int ret = 0;
+
+    if (!TEST_ptr(shared_cert = X509_from_strings(kSelfSignedRootCA))
+        || !TEST_ptr(shared_cert_start = CRYPTO_THREAD_lock_new())
+        || !TEST_true(CRYPTO_THREAD_write_lock(shared_cert_start)))
+        goto err;
+
+    ret = thread_run_test(&test_x509_self_signed_start, MAXIMUM_THREADS,
+        &test_x509_self_signed_worker, 0, NULL);
+
+err:
+    CRYPTO_THREAD_lock_free(shared_cert_start);
+    shared_cert_start = NULL;
+    X509_free(shared_cert);
+    shared_cert = NULL;
+    return ret;
+}
+
+/* Test using OBJ_create in multiple threads */
+static void test_obj_create_worker(void)
+{
+    int i, nid, nid2;
+    time_t now;
+    char name[40];
+
+    for (i = 0; i < 4; i++) {
+        now = time(NULL);
+        BIO_snprintf(name, sizeof(name), "Time in Seconds = %ld", (long)now);
+        while (now == time(NULL))
+            /* no-op */;
+        nid = OBJ_create(NULL, NULL, name);
+        nid2 = OBJ_ln2nid(name);
+        if (nid != NID_undef) {
+            if (nid2 != nid) {
+                TEST_info("oops: name='%s' nid=%d nid2=%d", name, nid, nid2);
+                multi_set_success(0);
+                break;
+            }
+        } else {
+            if (nid2 == NID_undef) {
+                TEST_info("oops: name='%s' nid=%d nid2=%d", name, nid, nid2);
+                multi_set_success(0);
+                break;
+            }
+        }
+    }
+}
+
+static int test_obj_stress(void)
+{
+    return thread_run_test(&test_obj_create_worker, MAXIMUM_THREADS,
+        &test_obj_create_worker, 0, NULL);
 }
 
 typedef enum OPTION_choice {
@@ -1452,6 +1571,8 @@ int setup_tests(void)
 #endif
     ADD_TEST(test_pem_read);
     ADD_TEST(test_x509_store);
+    ADD_TEST(test_x509_self_signed);
+    ADD_TEST(test_obj_stress);
     return 1;
 }
 

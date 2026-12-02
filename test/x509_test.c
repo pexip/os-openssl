@@ -103,6 +103,118 @@ static int test_x509_tbs_cache(void)
     return ret;
 }
 
+static int test_x509_store_object_count(X509_STORE *store, int expected)
+{
+    STACK_OF(X509_OBJECT) *objs = X509_STORE_get1_objects(store);
+    int ret = TEST_ptr(objs)
+        && TEST_int_eq(sk_X509_OBJECT_num(objs), expected);
+
+    sk_X509_OBJECT_pop_free(objs, X509_OBJECT_free);
+    return ret;
+}
+
+/*
+ * Test both object types with a hash-table store, an unsorted legacy stack,
+ * and a sorted legacy stack. Matching objects are separated by the other type.
+ */
+static int test_x509_store_duplicates(int idx)
+{
+    int crl_test = idx % 2, mode = idx / 2;
+    int i, ret = 0;
+    const unsigned char *p;
+    X509_STORE *store = NULL;
+    STACK_OF(X509_OBJECT) *objs = NULL;
+    X509 *cert = NULL, *certs[4] = { NULL };
+    X509_CRL *crl = NULL, *crls[4] = { NULL };
+    ASN1_TIME *last_update = NULL;
+
+#ifdef OPENSSL_NO_DEPRECATED_4_0
+    if (mode != 0)
+        return TEST_skip("X509_STORE_get0_objects is disabled");
+#endif
+
+    p = certdata;
+    if (!TEST_ptr(store = X509_STORE_new())
+        || !TEST_ptr(cert = d2i_X509(NULL, &p, sizeof(certdata))))
+        goto end;
+    p = crldata;
+    if (!TEST_ptr(crl = d2i_X509_CRL(NULL, &p, sizeof(crldata)))
+        || !TEST_true(X509_CRL_set_issuer_name(crl,
+            X509_get_subject_name(cert))))
+        goto end;
+
+    /* Decode signed objects so the CRLs have their cached fingerprints. */
+    for (i = 0; i < 4; i++) {
+        if (!TEST_true(ASN1_INTEGER_set(X509_get_serialNumber(cert), i + 1))
+            || !TEST_int_gt(X509_sign(cert, privkey, signmd), 0)
+            || !TEST_ptr(certs[i] = X509_dup(cert))
+            || !TEST_ptr(last_update = ASN1_TIME_adj(NULL, 0, i, 0))
+            || !TEST_true(X509_CRL_set1_lastUpdate(crl, last_update))
+            || !TEST_int_gt(X509_CRL_sign(crl, privkey, signmd), 0)
+            || !TEST_ptr(crls[i] = X509_CRL_dup(crl)))
+            goto end;
+        ASN1_TIME_free(last_update);
+        last_update = NULL;
+    }
+
+#ifndef OPENSSL_NO_DEPRECATED_4_0
+    if (mode != 0 && !TEST_ptr(objs = X509_STORE_get0_objects(store)))
+        goto end;
+#endif
+
+    for (i = 0; i < 4; i++) {
+        if (!TEST_true(crl_test ? X509_STORE_add_crl(store, crls[i])
+                                : X509_STORE_add_cert(store, certs[i])))
+            goto end;
+        if (i == 0
+            && !TEST_true(crl_test ? X509_STORE_add_cert(store, certs[0])
+                                   : X509_STORE_add_crl(store, crls[0])))
+            goto end;
+    }
+    if (!test_x509_store_object_count(store, 5))
+        goto end;
+    if (mode != 0 && !TEST_false(sk_X509_OBJECT_is_sorted(objs)))
+        goto end;
+    if (mode == 2) {
+        sk_X509_OBJECT_sort(objs);
+        if (!TEST_true(sk_X509_OBJECT_is_sorted(objs)))
+            goto end;
+    }
+
+    for (i = 0; i < 4; i++) {
+        if (!TEST_true(crl_test ? X509_STORE_add_crl(store, crls[i])
+                                : X509_STORE_add_cert(store, certs[i]))
+            || !test_x509_store_object_count(store, 5))
+            goto end;
+        /* Equal encodings at different addresses must also be duplicates. */
+        if (crl_test) {
+            X509_CRL_free(crl);
+            crl = X509_CRL_dup(crls[i]);
+            if (!TEST_ptr(crl) || !TEST_true(X509_STORE_add_crl(store, crl)))
+                goto end;
+        } else {
+            X509_free(cert);
+            cert = X509_dup(certs[i]);
+            if (!TEST_ptr(cert) || !TEST_true(X509_STORE_add_cert(store, cert)))
+                goto end;
+        }
+        if (!test_x509_store_object_count(store, 5))
+            goto end;
+    }
+    ret = 1;
+
+end:
+    ASN1_TIME_free(last_update);
+    X509_STORE_free(store);
+    X509_free(cert);
+    X509_CRL_free(crl);
+    for (i = 0; i < 4; i++) {
+        X509_free(certs[i]);
+        X509_CRL_free(crls[i]);
+    }
+    return ret;
+}
+
 static int test_x509_verify_with_new(void)
 {
     int ret;
@@ -168,14 +280,14 @@ static int test_asn1_item_verify(void)
     X509_get0_signature(&sig, &alg, x509);
 
     if (!TEST_int_gt(ASN1_item_verify(ASN1_ITEM_rptr(X509_CINF),
-                         (X509_ALGOR *)alg, (ASN1_BIT_STRING *)sig,
+                         alg, sig,
                          &x509->cert_info, pkey),
             0))
         goto err;
 
     ERR_set_mark();
     if (!TEST_int_lt(ASN1_item_verify(ASN1_ITEM_rptr(X509_CINF),
-                         (X509_ALGOR *)alg, (ASN1_BIT_STRING *)sig,
+                         alg, sig,
                          NULL, pkey),
             0)) {
         ERR_clear_last_mark();
@@ -300,6 +412,166 @@ err:
     return ret;
 }
 
+static int test_drop_empty_cert_keyids(void)
+{
+    static const unsigned char commonName[] = "test";
+    BIO *bio = NULL;
+    CONF *conf = NULL;
+    X509 *x = NULL;
+    X509_NAME *subject = NULL;
+    X509_NAME_ENTRY *name_entry = NULL;
+    X509_EXTENSION *ext = NULL;
+    const STACK_OF(X509_EXTENSION) *exts;
+    X509V3_CTX ctx;
+    int ret = 0;
+
+    if (!TEST_ptr(x = X509_new())
+        || !TEST_int_eq(X509_set_version(x, X509_VERSION_3), 1)
+        || !TEST_int_eq(ASN1_INTEGER_set(X509_get_serialNumber(x), 1), 1)
+        || !TEST_ptr(subject = X509_NAME_new()))
+        goto err;
+
+    name_entry = X509_NAME_ENTRY_create_by_NID(NULL, NID_commonName,
+        MBSTRING_ASC, commonName, -1);
+    if (!TEST_ptr(name_entry)
+        || !TEST_int_eq(X509_NAME_add_entry(subject, name_entry, -1, 0), 1)
+        || !TEST_int_eq(X509_set_subject_name(x, subject), 1)
+        || !TEST_int_eq(X509_set_issuer_name(x, subject), 1)
+        || !TEST_ptr(X509_gmtime_adj(X509_getm_notBefore(x), 0))
+        || !TEST_ptr(X509_gmtime_adj(X509_getm_notAfter(x), 24 * 3600))
+        || !TEST_int_eq(X509_set_pubkey(x, pubkey), 1))
+        goto err;
+
+    /*
+     * Check that X509_add_ext() does not create non-NULL empty stack when
+     * adding an ignored extension (from initial NULL state).
+     */
+    X509V3_set_ctx(&ctx, x, x, NULL, NULL, X509V3_CTX_REPLACE);
+    if (!TEST_ptr(ext = X509V3_EXT_conf(NULL, &ctx, "subjectKeyIdentifier", "none"))
+        || !TEST_int_eq(X509_add_ext(x, ext, -1), 1)
+        || !TEST_ptr_null(X509_get0_extensions(x)))
+        goto err;
+
+    /* Add non-empty SKID */
+    if (!TEST_ptr(bio = BIO_new(BIO_s_mem()))
+        || !TEST_int_ge(BIO_printf(bio, "subjectKeyIdentifier = hash\n"), 0)
+        || !TEST_ptr(conf = NCONF_new(NULL))
+        || !TEST_int_gt(NCONF_load_bio(conf, bio, NULL), 0))
+        goto err;
+    (void)BIO_reset(bio);
+
+    X509V3_set_nconf(&ctx, conf);
+    if (!TEST_true(X509V3_EXT_add_nconf(conf, &ctx, "default", x))
+        || !TEST_ptr(exts = X509_get0_extensions(x))
+        || !TEST_int_eq(sk_X509_EXTENSION_num(exts), 1))
+        goto err;
+
+    /* Request "empty" SKID in order to drop any previous value */
+    NCONF_free(conf);
+    if (!TEST_ptr(conf = NCONF_new(NULL))
+        || !TEST_int_ge(BIO_printf(bio, "subjectKeyIdentifier = none\n"), 0)
+        || !TEST_int_gt(NCONF_load_bio(conf, bio, NULL), 0))
+        goto err;
+
+    X509V3_set_nconf(&ctx, conf);
+    if (!TEST_true(X509V3_EXT_add_nconf(conf, &ctx, "default", x))
+        || !TEST_int_gt(X509_sign(x, privkey, signmd), 0)
+        || !TEST_ptr_null(X509_get0_extensions(x)))
+        goto err;
+
+    /*
+     * Now check that a non-empty extension is actually added via
+     * X509_add_ext().
+     */
+    X509_EXTENSION_free(ext);
+    if (!TEST_ptr(ext = X509V3_EXT_conf(NULL, &ctx, "subjectKeyIdentifier", "hash"))
+        || !TEST_int_eq(X509_add_ext(x, ext, -1), 1)
+        || !TEST_int_gt(X509_sign(x, privkey, signmd), 0)
+        || !TEST_ptr(exts = X509_get0_extensions(x))
+        || !TEST_int_eq(sk_X509_EXTENSION_num(exts), 1))
+        goto err;
+
+    ret = 1;
+err:
+    BIO_free(bio);
+    NCONF_free(conf);
+    X509_NAME_ENTRY_free(name_entry);
+    X509_NAME_free(subject);
+    X509_EXTENSION_free(ext);
+    X509_free(x);
+    return ret;
+}
+
+static int test_drop_empty_csr_keyids(void)
+{
+    static const unsigned char commonName[] = "test";
+    BIO *bio = NULL;
+    CONF *conf = NULL;
+    X509_REQ *x = NULL;
+    X509_NAME *subject = NULL;
+    X509_NAME_ENTRY *name_entry = NULL;
+    X509_EXTENSION *ext = NULL;
+    STACK_OF(X509_EXTENSION) *exts = NULL;
+    X509V3_CTX ctx;
+    int ret = 0;
+
+    if (!TEST_ptr(x = X509_REQ_new())
+        || !TEST_int_eq(X509_REQ_set_version(x, X509_REQ_VERSION_1), 1)
+        || !TEST_ptr(subject = X509_NAME_new()))
+        goto err;
+
+    name_entry = X509_NAME_ENTRY_create_by_NID(NULL, NID_commonName,
+        MBSTRING_ASC, commonName, -1);
+    if (!TEST_ptr(name_entry)
+        || !TEST_int_eq(X509_NAME_add_entry(subject, name_entry, -1, 0), 1)
+        || !TEST_int_eq(X509_REQ_set_subject_name(x, subject), 1)
+        || !TEST_int_eq(X509_REQ_set_pubkey(x, pubkey), 1))
+        goto err;
+
+    /* Add non-empty SKID, CSRs have no issuer, so no AKID */
+    if (!TEST_ptr(bio = BIO_new(BIO_s_mem()))
+        || !TEST_int_ge(BIO_printf(bio, "subjectKeyIdentifier = hash\n"), 0)
+        || !TEST_ptr(conf = NCONF_new(NULL))
+        || !TEST_int_gt(NCONF_load_bio(conf, bio, NULL), 0))
+        goto err;
+    (void)BIO_reset(bio);
+
+    X509V3_set_ctx(&ctx, NULL, NULL, x, NULL, X509V3_CTX_REPLACE);
+    X509V3_set_nconf(&ctx, conf);
+    if (!TEST_true(X509V3_EXT_REQ_add_nconf(conf, &ctx, "default", x))
+        || !TEST_int_eq(X509_REQ_get_attr_count(x), 1)
+        || !TEST_ptr(exts = X509_REQ_get_extensions(x))
+        || !TEST_int_eq(sk_X509_EXTENSION_num(exts), 1))
+        goto err;
+    sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
+    exts = NULL;
+
+    /* Request an "empty" SKID in order to drop the previous SKID */
+    NCONF_free(conf);
+    if (!TEST_ptr(conf = NCONF_new(NULL))
+        || !TEST_int_ge(BIO_printf(bio, "subjectKeyIdentifier = none\n"), 0)
+        || !TEST_int_gt(NCONF_load_bio(conf, bio, NULL), 0))
+        goto err;
+
+    X509V3_set_nconf(&ctx, conf);
+    if (!TEST_true(X509V3_EXT_REQ_add_nconf(conf, &ctx, "default", x))
+        || !TEST_int_gt(X509_REQ_sign(x, privkey, signmd), 0)
+        || !TEST_int_eq(X509_REQ_get_attr_count(x), 0))
+        goto err;
+
+    ret = 1;
+
+err:
+    BIO_free(bio);
+    NCONF_free(conf);
+    X509_NAME_ENTRY_free(name_entry);
+    X509_NAME_free(subject);
+    X509_EXTENSION_free(ext);
+    sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
+    X509_REQ_free(x);
+    return ret;
+}
+
 /*
  * nameConstraints extnValue contents with one empty directoryName subtree.
  * Empty X509_NAME has canon_enc == NULL / canon_enclen == 0.
@@ -400,7 +672,7 @@ OPT_TEST_DECLARE_USAGE("<pss-self-signed-cert.pem>\n")
 int setup_tests(void)
 {
     const unsigned char *p;
-    int cnt;
+    size_t cnt;
 
     cnt = test_get_argument_count();
     if (cnt != 1) {
@@ -428,10 +700,13 @@ int setup_tests(void)
 
     ADD_TEST(test_x509_tbs_cache);
     ADD_TEST(test_x509_crl_tbs_cache);
+    ADD_ALL_TESTS(test_x509_store_duplicates, 6);
     ADD_TEST(test_asn1_item_verify);
     ADD_TEST(test_x509_delete_last_extension);
     ADD_TEST(test_x509_crl_delete_last_extension);
     ADD_TEST(test_x509_revoked_delete_last_extension);
+    ADD_TEST(test_drop_empty_cert_keyids);
+    ADD_TEST(test_drop_empty_csr_keyids);
     ADD_TEST(test_x509_verify_with_new);
     ADD_TEST(test_nc_empty_dirname_excluded);
     ADD_TEST(test_nc_empty_dirname_permitted);

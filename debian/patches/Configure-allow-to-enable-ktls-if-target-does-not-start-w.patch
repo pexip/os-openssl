@@ -18,33 +18,32 @@ This commit is based on changes for afalgeng in commit
 
 Signed-off-by: Sebastian Andrzej Siewior <sebastian@breakpoint.cc>
 ---
- Configurations/10-main.conf | 2 +-
+ Configurations/10-main.conf | 1 +
  Configure                   | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ 2 files changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/Configurations/10-main.conf b/Configurations/10-main.conf
-index a6e751859bbd..6001b9ed3a38 100644
+index 14c1fbc900a0..33546c24ffa6 100644
 --- a/Configurations/10-main.conf
 +++ b/Configurations/10-main.conf
-@@ -696,7 +696,7 @@ my %targets = (
+@@ -696,6 +696,7 @@ my %targets = (
          shared_target    => "linux-shared",
          shared_cflag     => "-fPIC",
          shared_ldflag    => sub { $disabled{pinshared} ? () : "-Wl,-znodelete" },
--        enable           => [ "afalgeng" ],
-+        enable           => [ "afalgeng", "ktls" ],
++        enable           => [ "ktls" ],
      },
      "linux-latomic" => {
          inherit_from     => [ "linux-generic32" ],
 diff --git a/Configure b/Configure
-index 1b020faadb01..e8321ba49219 100755
+index c05a30bcb954..49cdbf377b40 100755
 --- a/Configure
 +++ b/Configure
-@@ -1841,7 +1841,7 @@ unless ($disabled{devcryptoeng}) {
+@@ -1829,7 +1829,7 @@ $config{CFLAGS} = [ map { $_ eq '--ossl-strict-warnings'
  unless ($disabled{ktls}) {
      $config{ktls}="";
      my $cc = $config{CROSS_COMPILE}.$config{CC};
 -    if ($target =~ m/^linux/) {
-+    if (grep { $_ eq 'afalgeng' } @{$target{enable}}) {
++    if (grep { $_ eq 'ktls' } @{$target{enable}}) {
          system("printf '#include <sys/types.h>\n#include <linux/tls.h>' | $cc -E - >/dev/null 2>&1");
          if ($? != 0) {
              disable('too-old-kernel', 'ktls');

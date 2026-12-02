@@ -38,7 +38,7 @@ static int test_readbuffer_file_bio(int tstid)
         || !TEST_int_eq(BIO_read_ex(in, expected, sizeof(expected),
                             &readbytes),
             1)
-        || !TEST_int_lt(readbytes, sizeof(expected)))
+        || !TEST_size_t_lt(readbytes, sizeof(expected)))
         goto err;
     BIO_free(in);
     in = NULL;
@@ -89,7 +89,7 @@ static int test_readbuffer_file_bio(int tstid)
         count += bytes;
         len = sizeof(buf); /* fill the buffer on subsequent reads */
     }
-    if (!TEST_int_eq(count, readbytes))
+    if (!TEST_size_t_eq(count, readbytes))
         goto err;
     ret = 1;
 err:
