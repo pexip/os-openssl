@@ -88,8 +88,8 @@ Index: openssl/test/recipes/25-test_x509.t
  
  setup("test_x509");
  
--plan tests => 139;
-+plan tests => 141;
+-plan tests => 142;
++plan tests => 144;
  
  # Prevent MSys2 filename munging for arguments that look like file paths but
  # aren't

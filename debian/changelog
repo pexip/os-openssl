@@ -1,3 +1,10 @@
+openssl (3.5.10-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
+
+  * New upstream release
+  * Refresh patches
+
+ -- Huw Jones <huw@pexip.com>  Wed, 09 Dec 2026 11:05:43 +0000
+
 openssl (3.5.10-1~deb13u1) trixie-security; urgency=medium
 
   * Import 3.5.10
