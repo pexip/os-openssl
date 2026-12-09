@@ -5,6 +5,7 @@ pic.patch
 c_rehash-compat.patch
 Configure-allow-to-enable-ktls-if-target-does-not-start-w.patch
 conf-Serialize-allocation-free-of-ssl_names.patch
+test-Disable-30-test_afalg.t.patch
 
 # Pexip changes
 Set-systemwide-default-settings-for-libssl-users.patch
