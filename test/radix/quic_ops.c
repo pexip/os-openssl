@@ -525,7 +525,7 @@ DEF_FUNC(hf_write_rand)
             buf = OPENSSL_malloc(thislen);
         if (!TEST_ptr(buf))
             goto err;
-        if (!TEST_int_eq(RAND_bytes(buf, thislen), 1))
+        if (!TEST_int_eq(RAND_bytes(buf, (int)thislen), 1))
             goto err;
         r = SSL_write_ex(ssl, buf, thislen, &bytes_written);
         if (!TEST_true(r)
@@ -650,12 +650,6 @@ err:
     return ok;
 }
 
-/*
- * If tolerate_failure is set, tolerates the connection attempt itself failing
- * (rather than the connection later closing after a successful handshake),
- * for scripts where fault injection is expected to prevent the handshake
- * from completing at all.
- */
 DEF_FUNC(hf_connect_wait)
 {
     int ok = 0, ret;

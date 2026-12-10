@@ -1,3 +1,229 @@
+openssl (4.0.4-1) experimental; urgency=medium
+
+  [ Daniel Campos Ramos ]
+  * Read configuration snippets from /etc/ssl/openssl.cnf.d at the end of
+    /etc/ssl/openssl.cnf and ship the directory empty, so packages that ship
+    an OpenSSL provider and administrators can add configuration without
+    editing the conffile (Closes: #1152488).
+  * debian/tests: a snippet there activates the legacy provider.
+
+  [ Sebastian Andrzej Siewior ]
+  * Import 4.0.4
+  - CVE-2026-35190 ("Out-of-Bounds Read in TLS 1.3 Key-Share Processing with
+    Suite B Certificate Flag ")
+  - CVE-2026-84785 ("Unbounded Out-of-Order Fragment Reassembly in QUIC
+    Streams")
+  - CVE-2026-84786 ("Possible NULL Dereference in Non-SMTP DANE Clients")
+  - CVE-2026-88822 ("QUIC Uses Uninitialized Stack Bytes During Automated
+    Peer Detection ")
+  - CVE-2026-88823 ("AES-GCM-SIV AAD Forgery After Zero-length Incremental
+    AAD Update")
+  - CVE-2026-95691 ("Retransmitted QUIC CRYPTO Frames Can Cause DoS or
+    One-byte Disclosure")
+  - CVE-2026-95692 ("Out-of-Bounds Read and Incorrect IV Length Handling in
+    AES-GCM-SIV")
+  - CVE-2026-107493 ("Use-After-Free in PEM_X509_INFO_read_bio_ex() When
+    Appending to a Caller-Supplied Stack Fails")
+  - CVE-2026-107494 ("Unbounded QUIC RETIRE_CONNECTION_ID Frame Sending
+    Queue")
+  - CVE-2026-107496 ("Infinite Loop in CMS_encrypt() With an EC Group Order
+    of 1")
+  - CVE-2026-120665 ("ECH Server Name Verification Bypass after
+    HelloRetryRequest")
+  - CVE-2026-120666 ("AES-SIV Silently Ignores Additional Authenticated Data
+    Supplied After Plaintext")
+  - CVE-2026-120667 ("Heap Buffer Overflow When Re-Encoding Cached ASN.1 Items
+    Above INT_MAX")
+  - CVE-2026-121482 ("Relative CRL Distribution Point Names Rebuilt per CRL
+    in X.509 Verification")
+  - CVE-2026-123780 ("Unbounded Memory Growth in ECH Transcript Buffer From
+    Repeated ClientHellos")
+  - CVE-2026-124709 ("Unbounded Memory Retention in QUIC Server for Rejected
+    Streams")
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Wed, 02 Dec 2026 21:46:55 +0100
+
+openssl (4.0.3-1) experimental; urgency=medium
+
+  * Import 4.0.3
+    - CVE-2026-84782 ("DTLS Retransmits Handshake Messages From a Stale Buffer
+      Offset")
+    - CVE-2026-35189 ("Memory Allocation in Relative CRLDP Processing")
+    - CVE-2026-35191 ("QUIC Unvalidated Amplification Credit may be Over
+      Accounted")
+    - CVE-2026-42772 ("Potential CPU DoS via O(n^2) Fragment Reassembly in QUIC")
+    - CVE-2026-54872 ("Timing Side-Channel in Scalar Multiplication for Non-NIST
+      EC Curves")
+    - CVE-2026-54873 ("QUIC STREAM Fragment Metadata DoS")
+    - CVE-2026-54875 ("Non-Constant-Time SM2 Scalar Multiplication on ARM64 and
+      RISC-V")
+    - CVE-2026-72897 ("Out-of-Bounds Access After SSL_set_SSL_CTX() During a
+      Handshake")
+    - CVE-2026-75804 ("QUIC Connection-Level Flow Control is Not Enforced for
+      Streams")
+    - CVE-2026-75805 ("NULL Pointer Dereference in CMP Client Revocation
+      Response Handling")
+    - CVE-2026-75806 ("Unauthenticated and Undersized DTLS 1.2 AEAD Record
+      Causes DoS")
+    - CVE-2026-77696 ("Timing Side-Channel in SM2 Signature Generation")
+    - CVE-2026-84783 ("Use-After-Free in X.509 Extension Cache Under Concurrent Use")
+    - CVE-2026-84784 ("QUIC: Unbounded RETIRE_CONNECTION_ID Backlog")
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Tue, 29 Sep 2026 21:40:01 +0200
+
+openssl (4.0.2-1) experimental; urgency=medium
+
+  * Import 4.0.2
+    - CVE-2026-18798 ("QUIC Server May Trigger Double Free When Processing
+      INITIAL Packet")
+    - CVE-2026-63072 ("Heap Buffer Overflow in CMS Key Unwrapping")
+    - CVE-2026-63076 ("Invalid Pointer Dereference in CMP Server via Crafted
+      protectionAlg")
+    - CVE-2026-14457 ("RPK Server Signature Algorithm Selection Can Dereference
+      a Missing Certificate")
+    - CVE-2026-54874 ("Excessive Memory Use Buffering DTLS Records for a Future
+      Epoch")
+    - CVE-2026-63073 ("Untrusted Sender DN Used as Format String in CMP Response
+      Validation")
+    - CVE-2026-63074 ("CMP Indefinite Cache Growth of ExtraCerts")
+    - CVE-2026-63075 ("QUIC ACK-only Packet Retention Can Cause Memory
+      Exhaustion")
+    - CVE-2026-75803 ("AEAD Forgeries with Empty Ciphertext When Using
+      EVP_Cipher()") (Closes: #1145172)
+    - CVE-2026-14456 ("Unbounded Memory Growth in QUIC Server Incoming Channel
+      Queue") (Closes: #1144615)
+    - CVE-2026-54876 ("Client-Side Memory Leak in OCSP Response Checking") (Closes: #1143841)
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Tue, 25 Aug 2026 21:19:42 +0200
+
+openssl (4.0.1-1) experimental; urgency=medium
+
+  * Import 4.0.1
+   - CVE-2026-7383 ("Possible Heap Buffer Overflow in ASN.1 Multibyte String
+     Conversion")
+   - CVE-2026-9076 ("Out-of-Bounds Read in CMS Password-Based Decryption")
+   - CVE-2026-34180 ("Heap Buffer Over-read in ASN.1 Content Parsing")
+   - CVE-2026-34181 ("PKCS#12 Files with PBMAC1 Are Accepted with Short HMAC
+     Keys")
+   - CVE-2026-34182 ("CMS AuthEnvelopedData Processing May Accept Forged
+     Messages")
+   - CVE-2026-34183 ("Unbounded Memory Growth in the QUIC PATH_CHALLENGE
+     Handler")
+   - CVE-2026-35188 ("Double-free When Checking OCSP Stapled Response")
+   - CVE-2026-42764 ("NULL pointer dereference in QUIC server initial packet
+     handling")
+   - CVE-2026-42765 ("NULL Dereference in Certificate Verification with OCSP
+     Checking")
+   - CVE-2026-42766 ("Possible NULL Dereference in Password-Based CMS
+     Decryption")
+   - CVE-2026-42767 ("NULL Pointer Dereference in CRMF EncryptedValue
+     Decryption")
+   - CVE-2026-42768 ("Multi-RecipientInfo Bleichenbacher Oracle in
+     CMS_decrypt() and PKCS7_decrypt()")
+   - CVE-2026-42769 ("Trust-Anchor Substitution via cert/issuer Typo in CMP
+     rootCaKeyUpdate")
+   - CVE-2026-42770 ("FFC-DH Peer Validation Uses Attacker-Supplied q")
+   - CVE-2026-42771 ("Possible Out of Bounds Read in
+     X509_VERIFY_PARAM_set1_email()")
+   - CVE-2026-45445 ("AES-OCB IV Ignored on EVP_Cipher() Path")
+   - CVE-2026-45446 ("Incorrect Tag Processing for Empty Messages in
+     AES-GCM-SIV and AES-SIV modes")
+   - CVE-2026-45447 ("Heap Use-After-Free in OpenSSL PKCS7_verify()")
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sat, 13 Jun 2026 20:01:42 +0200
+
+openssl (4.0.0-1) experimental; urgency=medium
+
+  * Import 4.0.0
+    - CVE-2026-2673 ("OpenSSL TLS 1.3 server may choose unexpected key agreement
+      group") (Closes: #1130650).
+    - CVE-2026-28387 ("Potential use-after-free in DANE client code")
+    - CVE-2026-28389 ("Possible NULL dereference when processing CMS
+      KeyAgreeRecipientInfo")
+    - CVE-2026-28390 ("Possible NULL dereference when processing CMS
+      KeyTransportRecipient Info")
+    - CVE-2026-31789 ("Heap buffer overflow in hexadecimal conversion")
+    - CVE-2026-31790 ("Incorrect failure handling in RSA KEM RSASVE
+      encapsulation")
+    - CVE-2026-28386 ("Out-of-bounds Read in AES-CFB-128 on X86-64 with AVX-512
+      Support")
+    - CVE-2026-28388 ("NULL Pointer Dereference When Processing a Delta CRL")
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Thu, 16 Apr 2026 20:31:23 +0200
+
+openssl (4.0.0~beta1-1) experimental; urgency=medium
+
+  * Import 4.0.0-beta1
+  * Add musl targets (Closes: #1131164).
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Thu, 26 Mar 2026 22:34:26 +0100
+
+openssl (4.0.0~alpha1-1) experimental; urgency=medium
+
+  * Import 4.0.0-alpha1 (Closes: #1126531).
+  * Update Standards-Version.
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Fri, 13 Mar 2026 18:16:34 +0100
+
+openssl (3.6.1-2) unstable; urgency=medium
+
+  * Upload to unstable
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Thu, 12 Mar 2026 21:00:23 +0100
+
+openssl (3.6.1-1) experimental; urgency=medium
+
+  * Import 3.6.1
+   - CVE-2025-11187 (Improper validation of PBMAC1 parameters in PKCS#12 MAC
+     verification)
+   - CVE-2025-15467 (Stack buffer overflow in CMS AuthEnvelopedData parsing)
+   - CVE-2025-15468 (NULL dereference in SSL_CIPHER_find() function on unknown
+     cipher ID)
+   - CVE-2025-15469 ("openssl dgst" one-shot codepath silently truncates inputs
+     >16MB)
+   - CVE-2025-66199 (TLS 1.3 CompressedCertificate excessive memory allocation)
+   - CVE-2025-68160 (Heap out-of-bounds write in BIO_f_linebuffer on short
+     writes)
+   - CVE-2025-69418 (Unauthenticated/unencrypted trailing bytes with low-level
+     OCB function calls)
+   - CVE-2025-69419 (Out of bounds write in PKCS12_get_friendlyname() UTF-8
+     conversion)
+   - CVE-2025-69420 (Missing ASN1_TYPE validation in TS_RESP_verify_response()
+     function)
+   - CVE-2025-69421 (NULL Pointer Dereference in PKCS12_item_decrypt_d2i_ex
+     function)
+   - CVE-2026-22795 (Missing ASN1_TYPE validation in PKCS#12 parsing)
+   - CVE-2026-22796 (ASN1_TYPE Type Confusion in the
+   - PKCS7_digest_from_attributes() function)
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Tue, 27 Jan 2026 21:32:02 +0100
+
+openssl (3.6.0-2) experimental; urgency=medium
+
+  * Apply fix for upstream issue #28902
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Fri, 26 Dec 2025 17:01:03 +0100
+
+openssl (3.6.0-1) experimental; urgency=medium
+
+  * Import 3.6.0
+  * Stop shipping c_rehash. It bas been long replaced by "openssl rehash"
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Fri, 03 Oct 2025 17:40:10 +0200
+
+openssl (3.6.0~~beta1-1) experimental; urgency=medium
+
+  * Import 3.6.0-beta1
+  * Drop pic & Bsymbolic patches. This shouldn't be needed anymore.
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Thu, 18 Sep 2025 21:36:20 +0200
+
+openssl (3.6.0~~alpha1-1) experimental; urgency=medium
+
+  * Import 3.6.0-alpha1
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sat, 06 Sep 2025 20:21:28 +0200
+
 openssl (3.5.10-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
 
   * New upstream release
@@ -5,49 +231,11 @@ openssl (3.5.10-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
 
  -- Huw Jones <huw@pexip.com>  Wed, 09 Dec 2026 11:05:43 +0000
 
-openssl (3.5.10-1~deb13u1) trixie-security; urgency=medium
-
-  * Import 3.5.10
-    - CVE-2026-35190 ("Out-of-Bounds Read in TLS 1.3 Key-Share Processing with
-      Suite B Certificate Flag ")
-    - CVE-2026-84785 ("Unbounded Out-of-Order Fragment Reassembly in QUIC
-      Streams")
-    - CVE-2026-84786 ("Possible NULL Dereference in Non-SMTP DANE Clients")
-    - CVE-2026-88822 ("QUIC Uses Uninitialized Stack Bytes During Automated
-      Peer Detection ")
-    - CVE-2026-88823 ("AES-GCM-SIV AAD Forgery After Zero-length Incremental
-      AAD Update")
-    - CVE-2026-95691 ("Retransmitted QUIC CRYPTO Frames Can Cause DoS or
-      One-byte Disclosure")
-    - CVE-2026-95692 ("Out-of-Bounds Read and Incorrect IV Length Handling in
-      AES-GCM-SIV")
-    - CVE-2026-107493 ("Use-After-Free in PEM_X509_INFO_read_bio_ex() When
-      Appending to a Caller-Supplied Stack Fails")
-    - CVE-2026-107494 ("Unbounded QUIC RETIRE_CONNECTION_ID Frame Sending
-      Queue")
-    - CVE-2026-107496 ("Infinite Loop in CMS_encrypt() With an EC Group Order
-      of 1")
-    - CVE-2026-120666 ("AES-SIV Silently Ignores Additional Authenticated Data
-      Supplied After Plaintext")
-    - CVE-2026-121482 ("Relative CRL Distribution Point Names Rebuilt per CRL
-      in X.509 Verification")
-    - CVE-2026-124709 ("Unbounded Memory Retention in QUIC Server for Rejected
-      Streams")
-  * Disable test afalg.
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Tue, 01 Dec 2026 22:17:49 +0100
-
 openssl (3.5.9-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
 
   * Merge back to Debian's packages again
 
  -- Steve McIntyre <steve.mcintyre@pexip.com>>  Mon, 23 Nov 2026 12:00:02 +0000
-
-openssl (3.5.9-1~deb13u1) trixie; urgency=medium
-
-  * Import 3.5.9
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sat, 03 Oct 2026 18:00:50 +0200
 
 openssl (3.5.9-0+pexip25u1) pexip-trixie; urgency=medium
 
@@ -129,35 +317,6 @@ openssl (3.5.7-1~deb13u2+pexip25u1) pexip-trixie; urgency=medium
 
  -- Huw Jones <huw@pexip.com>  Wed, 26 Aug 2026 10:46:30 +0100
 
-openssl (3.5.7-1~deb13u2) trixie-security; urgency=medium
-
-  * CVE-2026-18798 ("QUIC Server May Trigger Double Free When Processing
-    INITIAL Packet")
-  * CVE-2026-63072 ("Heap Buffer Overflow in CMS Key Unwrapping")
-  * CVE-2026-63076 ("Invalid Pointer Dereference in CMP Server via Crafted
-    protectionAlg")
-  * CVE-2026-14457 ("RPK Server Signature Algorithm Selection Can Dereference
-    a Missing Certificate")
-  * CVE-2026-54874 ("Excessive Memory Use Buffering DTLS Records for a Future
-    Epoch")
-  * CVE-2026-63073 ("Untrusted Sender DN Used as Format String in CMP Response
-    Validation")
-  * CVE-2026-63074 ("CMP Indefinite Cache Growth of ExtraCerts")
-  * CVE-2026-63075 ("QUIC ACK-only Packet Retention Can Cause Memory
-    Exhaustion")
-  * CVE-2026-75803 ("AEAD Forgeries with Empty Ciphertext When Using
-    EVP_Cipher()") (Closes: #1145172)
-  * CVE-2026-14456 ("Unbounded Memory Growth in QUIC Server Incoming Channel
-    Queue") (Closes: #1144615)
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sun, 23 Aug 2026 17:26:22 +0200
-
-openssl (3.5.7-1~deb13u1) trixie; urgency=medium
-
-  * Import 3.5.7
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sat, 18 Jul 2026 22:55:34 +0200
-
 openssl (3.5.7-0~pexip25u1) pexip-trixie; urgency=medium
 
   * New upstream release.
@@ -223,12 +382,6 @@ openssl (3.5.6-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
 
  -- Huw Jones <huw@pexip.com>  Mon, 18 May 2026 10:49:10 +0100
 
-openssl (3.5.6-1~deb13u1) trixie; urgency=medium
-
-  * Import 3.5.6
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Mon, 04 May 2026 20:39:11 +0200
-
 openssl (3.5.5-1~deb13u2+pexip25u1) pexip-trixie; urgency=medium
 
   * New upstream release with security fixes
@@ -263,12 +416,6 @@ openssl (3.5.5-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
   * New upstream release
 
  -- Steve McIntyre <steve.mcintyre@pexip.com>  Mon, 16 Mar 2026 11:54:08 +0000
-
-openssl (3.5.5-1~deb13u1) trixie; urgency=medium
-
-  * Import 3.5.5
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sun, 22 Feb 2026 13:03:11 +0100
 
 openssl (3.5.4-1~deb13u2+pexip25u1) pexip-trixie; urgency=medium
 
@@ -342,25 +489,17 @@ openssl (3.5.4-1~deb13u1+pexip25u1) pexip-trixie; urgency=medium
 
  -- Mark Hymers <mark.hymers@pexip.com>  Mon, 01 Dec 2025 12:50:26 +0000
 
-openssl (3.5.4-1~deb13u1) trixie; urgency=medium
+openssl (3.5.2-1) unstable; urgency=medium
 
-  * Import 3.5.4
+  * Import 3.5.2
 
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sat, 01 Nov 2025 12:22:59 +0100
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sun, 10 Aug 2025 11:30:37 +0200
 
 openssl (3.5.1-1+pexip25u1) pexip-trixie; urgency=medium
 
   * New upstream release
 
  -- Mark Hymers <mark.hymers@pexip.com>  Thu, 31 Jul 2025 14:08:15 +0100
-
-openssl (3.5.1-1+deb13u1) trixie-security; urgency=medium
-
-  * CVE-2025-9230 (Out-of-bounds read & write in RFC 3211 KEK Unwrap)
-  * CVE-2025-9231 (Timing side-channel in SM2 algorithm on 64 bit ARM)
-  * CVE-2025-9232 (Out-of-bounds read in HTTP client no_proxy handling)
-
- -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Fri, 26 Sep 2025 21:18:35 +0200
 
 openssl (3.5.1-1) unstable; urgency=medium
 
