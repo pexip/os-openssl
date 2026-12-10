@@ -8,10 +8,10 @@ Date:   Thu Dec 14 14:30:59 2023 +0100
     Co-Authored-By: John-Mark Bell <jmb@pexip.com>
     Co-Authored-By: Knut Saastad <knut.saastad@pexip.com>
 
---- a/crypto/x509/by_dir.c
-+++ b/crypto/x509/by_dir.c
-@@ -235,6 +235,10 @@
-     X509_OBJECT stmp, *tmp;
+--- openssl.orig/crypto/x509/by_dir.c
++++ openssl/crypto/x509/by_dir.c
+@@ -235,6 +235,10 @@ static int get_cert_by_subject_ex(X509_L
+     X509_OBJECT stmp, *tmp = NULL;
      const char *postfix = "";
  
 +    int hash_index;
@@ -21,7 +21,7 @@ Date:   Thu Dec 14 14:30:59 2023 +0100
      if (name == NULL)
          return 0;
  
-@@ -257,10 +261,17 @@
+@@ -257,10 +261,17 @@ static int get_cert_by_subject_ex(X509_L
      }
  
      ctx = (BY_DIR *)xl->method_data;
@@ -42,11 +42,11 @@ Date:   Thu Dec 14 14:30:59 2023 +0100
          BY_DIR_ENTRY *ent;
          int idx;
          BY_DIR_HASH htmp, *hent;
-@@ -428,6 +439,7 @@
+@@ -436,6 +447,7 @@ static int get_cert_by_subject_ex(X509_L
              goto finish;
          }
      }
 +  }
  finish:
-     /* If we changed anything, resort the objects for faster lookup */
-     if (X509_STORE_lock(xl->store_ctx)) {
+     BUF_MEM_free(b);
+     return ok;

@@ -1,8 +1,8 @@
 Fix loading of EC keys at infinity
 
---- a/crypto/ec/ec_key.c
-+++ b/crypto/ec/ec_key.c
-@@ -930,7 +930,8 @@
+--- openssl.orig/crypto/ec/ec_key.c
++++ openssl/crypto/ec/ec_key.c
+@@ -913,7 +913,8 @@ int EC_KEY_oct2key(EC_KEY *key, const un
       * EC_POINT_oct2point() has already performed sanity checking of
       * the buffer so we know it is valid.
       */
@@ -12,9 +12,9 @@ Fix loading of EC keys at infinity
          key->conv_form = (point_conversion_form_t)(buf[0] & ~0x01);
      return 1;
  }
---- a/test/evp_extra_test.c
-+++ b/test/evp_extra_test.c
-@@ -2717,6 +2717,40 @@
+--- openssl.orig/test/evp_extra_test.c
++++ openssl/test/evp_extra_test.c
+@@ -2682,6 +2682,40 @@ done:
      EVP_PKEY_CTX_free(pctx);
      return ret;
  }
@@ -55,7 +55,7 @@ Fix loading of EC keys at infinity
  #endif
  
  #if !defined(OPENSSL_NO_SM2)
-@@ -8433,6 +8467,7 @@
+@@ -8890,6 +8924,7 @@ int setup_tests(void)
  #endif
  #ifndef OPENSSL_NO_EC
      ADD_ALL_TESTS(test_EC_keygen_with_enc, OSSL_NELEM(ec_encodings));

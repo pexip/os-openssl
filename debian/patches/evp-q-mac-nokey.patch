@@ -5,13 +5,11 @@ has been lost to time). Ensure that this continues to work in the
 presence of a provider that enforces a strict minimum key size (by
 choosing a key length that should exceed any reasonable minimum).
 
-Index: openssl/crypto/evp/mac_lib.c
-===================================================================
 --- openssl.orig/crypto/evp/mac_lib.c
 +++ openssl/crypto/evp/mac_lib.c
-@@ -287,8 +287,11 @@ unsigned char *EVP_Q_mac(OSSL_LIB_CTX *l
-         subalg_param[0] = OSSL_PARAM_construct_utf8_string(param_name, (char *)subalg, 0);
-     }
+@@ -306,8 +306,11 @@ unsigned char *EVP_Q_mac(OSSL_LIB_CTX *l
+     *p = OSSL_PARAM_construct_end();
+ 
      /* Single-shot - on NULL key input, set dummy key value for EVP_MAC_Init. */
 -    if (key == NULL && keylen == 0)
 -        key = data;

@@ -1,7 +1,5 @@
 Expose verbatim TBS encoding
 
-Index: openssl/crypto/x509/x_x509.c
-===================================================================
 --- openssl.orig/crypto/x509/x_x509.c
 +++ openssl/crypto/x509/x_x509.c
 @@ -348,6 +348,11 @@ int i2d_re_X509_tbs(X509 *x, unsigned ch
@@ -16,11 +14,9 @@ Index: openssl/crypto/x509/x_x509.c
  void X509_get0_signature(const ASN1_BIT_STRING **psig,
      const X509_ALGOR **palg, const X509 *x)
  {
-Index: openssl/include/openssl/x509.h.in
-===================================================================
 --- openssl.orig/include/openssl/x509.h.in
 +++ openssl/include/openssl/x509.h.in
-@@ -576,6 +576,7 @@ int X509_set_ex_data(X509 *r, int idx, v
+@@ -581,6 +581,7 @@ int X509_set_ex_data(X509 *r, int idx, v
  void *X509_get_ex_data(const X509 *r, int idx);
  DECLARE_ASN1_ENCODE_FUNCTIONS_only(X509, X509_AUX)
  
@@ -28,12 +24,10 @@ Index: openssl/include/openssl/x509.h.in
  int i2d_re_X509_tbs(X509 *x, unsigned char **pp);
  
  int X509_SIG_INFO_get(const X509_SIG_INFO *siginf, int *mdnid, int *pknid,
-Index: openssl/util/libcrypto.num
-===================================================================
 --- openssl.orig/util/libcrypto.num
 +++ openssl/util/libcrypto.num
-@@ -5924,3 +5924,4 @@ OSSL_AA_DIST_POINT_free
- OSSL_AA_DIST_POINT_new                  6052	3_5_0	EXIST::FUNCTION:
- OSSL_AA_DIST_POINT_it                   6053	3_5_0	EXIST::FUNCTION:
- PEM_ASN1_write_bio_ctx                  6054	3_5_0	EXIST::FUNCTION:
-+i2d_X509_tbs                            6055    3_0_8   EXIST::FUNCTION:
+@@ -5715,3 +5715,4 @@ OPENSSL_sk_set_cmp_thunks
+ ASN1_BIT_STRING_set1                    5713	4_0_0	EXIST::FUNCTION:
+ OSSL_ESS_check_signing_certs_ex         5714	4_0_0	EXIST::FUNCTION:
+ X509v3_delete_extension                 5715	4_0_0	EXIST::FUNCTION:
++i2d_X509_tbs                            6055    4_0_0   EXIST::FUNCTION:

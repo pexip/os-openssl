@@ -12,11 +12,8 @@ Signed-off-by: Sebastian Andrzej Siewior <sebastian@breakpoint.cc>
  2 files changed, 354 insertions(+), 1 deletion(-)
  create mode 100644 test/openssl.cnf
 
-diff --git a/test/openssl.cnf b/test/openssl.cnf
-new file mode 100644
-index 00000000..12bc4089
 --- /dev/null
-+++ b/test/openssl.cnf
++++ openssl/test/openssl.cnf
 @@ -0,0 +1,390 @@
 +#
 +# OpenSSL example configuration file.
@@ -408,16 +405,14 @@ index 00000000..12bc4089
 +# Certificate revocation
 +cmd = rr
 +oldcert = $insta::certout # insta.cert.pem
-diff --git a/test/run_tests.pl b/test/run_tests.pl
-index 4384ebe2..f82284e2 100644
---- a/test/run_tests.pl
-+++ b/test/run_tests.pl
-@@ -33,7 +33,7 @@ my $recipesdir = catdir($srctop, "test", "recipes");
- my $libdir = rel2abs(catdir($srctop, "util", "perl"));
- my $jobs = $ENV{HARNESS_JOBS} // 1;
+--- openssl.orig/test/run_tests.pl
++++ openssl/test/run_tests.pl
+@@ -68,7 +68,7 @@ if (!defined($jobs)) {
+     }
+ }
  
 -$ENV{OPENSSL_CONF} = rel2abs(catfile($srctop, "apps", "openssl.cnf"));
 +$ENV{OPENSSL_CONF} = rel2abs(catfile($srctop, "test", "openssl.cnf"));
  $ENV{OPENSSL_CONF_INCLUDE} = rel2abs(catdir($bldtop, "test"));
  $ENV{OPENSSL_MODULES} = rel2abs(catdir($bldtop, "providers"));
- $ENV{OPENSSL_ENGINES} = rel2abs(catdir($bldtop, "engines"));
+ $ENV{CTLOG_FILE} = rel2abs(catfile($srctop, "test", "ct", "log_list.cnf"));
