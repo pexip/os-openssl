@@ -13,3 +13,4 @@ ec-infinity.patch
 x509-tbs.patch
 evp-q-mac-nokey.patch
 pexip_android_fix.patch
+pexip_add_back_c_rehash.patch

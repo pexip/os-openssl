@@ -1,4 +1,5 @@
 etc/ssl
+usr/bin/c_rehash
 usr/bin/openssl
 usr/lib/ssl/cert.pem
 usr/lib/ssl/certs 

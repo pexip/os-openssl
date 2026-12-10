@@ -110,6 +110,8 @@ override_dh_auto_install-indep:
 
 override_dh_auto_install-arch:
 	$(MAKE) -C build_shared install DESTDIR=`pwd`/debian/tmp
+	# Install c_rehash - Pexip backwards compatibility change
+	cp tools/c_rehash debian/tmp/usr/bin/c_rehash
 	# pic static libraries, nobody should need them
 	cp -pf build_shared/libcrypto.a debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/libcrypto.a
 	cp -pf build_shared/libssl.a debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/libssl.a
