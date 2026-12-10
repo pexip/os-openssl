@@ -59,7 +59,7 @@ And add more debug logging on failure at init.
 +            abort();
 +        }
 +
-+        OPENSSL_atexit(fips_cleanup);
++        atexit(fips_cleanup);
 +    }
 +}
 +#endif
