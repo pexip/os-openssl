@@ -1,3 +1,9 @@
+openssl (4.0.4-1+pexip26u1) pexip26; urgency=medium
+
+  * New upstream release.
+
+ -- Mark Hymers <mark.hymers@pexip.com>  Thu, 10 Dec 2026 10:49:20 +0000
+
 openssl (4.0.4-1) experimental; urgency=medium
 
   [ Daniel Campos Ramos ]
