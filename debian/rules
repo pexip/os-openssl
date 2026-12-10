@@ -121,7 +121,7 @@ override_dh_auto_install-arch:
 ifeq (,$(filter noudeb,$(DEB_BUILD_PROFILES)))
 	cp -pf debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/libcrypto.so.* debian/libcrypto4-udeb/usr/lib/
 	cp -pf debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/ossl-modules/*.so debian/libcrypto4-udeb/usr/lib/ossl-modules
-	cp -pf debian/tmp/etc/ssl/openssl.cnf debian/libcrypto4-udeb/usr/lib/ssl/openssl.cnf
+	cp -pf debian/tmp/usr/lib/ssl/openssl.cnf debian/libcrypto4-udeb/usr/lib/ssl/openssl.cnf
 	cp -pf debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/libssl.so.* debian/libssl4-udeb/usr/lib/
 endif
 	sed -i -e 's/^# .include fipsmodule.cnf/.include \/usr\/lib\/ssl\/fipsmodule.cnf/' -e 's/^# fips = fips_sect/fips = fips_sect/' debian/tmp/usr/lib/ssl/openssl.cnf
