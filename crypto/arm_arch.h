@@ -79,9 +79,10 @@ extern unsigned int OPENSSL_armv8_rsa_neonized;
 #define ARMV8_SHA3 (1 << 11)
 #define ARMV8_UNROLL8_EOR3 (1 << 12)
 #define ARMV8_SVE (1 << 13)
-#define ARMV8_SVE2 (1 << 14)
+#define ARMV9_SVE2 (1 << 14)
 #define ARMV8_HAVE_SHA3_AND_WORTH_USING (1 << 15)
 #define ARMV8_UNROLL12_EOR3 (1 << 16)
+#define ARMV9_SVE2_POLY1305 (1 << 17)
 
 /*
  * MIDR_EL1 system register
@@ -95,9 +96,11 @@ extern unsigned int OPENSSL_armv8_rsa_neonized;
 
 #define ARM_CPU_IMP_ARM 0x41
 #define HISI_CPU_IMP 0x48
+#define ARM_CPU_IMP_QCOMM 0x51
 #define ARM_CPU_IMP_APPLE 0x61
 #define ARM_CPU_IMP_MICROSOFT 0x6D
 #define ARM_CPU_IMP_AMPERE 0xC0
+#define ARM_CPU_IMP_NVIDIA 0x4E
 
 #define ARM_CPU_PART_CORTEX_A72 0xD08
 #define ARM_CPU_PART_N1 0xD0C
@@ -108,6 +111,10 @@ extern unsigned int OPENSSL_armv8_rsa_neonized;
 #define ARM_CPU_PART_N3 0xD8E
 #define ARM_CPU_PART_V3_AE 0xD83
 #define ARM_CPU_PART_V3 0xD84
+
+#define QCOM_CPU_PART_ORYON_X1 0x001
+
+#define NVIDIA_CPU_PART_OLYMPUS 0x010
 
 #define APPLE_CPU_PART_M1_ICESTORM 0x022
 #define APPLE_CPU_PART_M1_FIRESTORM 0x023
